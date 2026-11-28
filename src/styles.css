@@ -2037,3 +2037,9 @@ details.native-audio-transcript>.transcript-pair{display:grid;width:100%;min-wid
   .lesson-modal-reader .book-material-card>details.native-audio-transcript>.transcript-column-heads,
   .lesson-modal-reader .book-material-card>details.native-audio-transcript>.transcript-pair{width:100%;min-width:0;}
 }
+
+/* The active lesson modal is not the reader modal: widen its book-material card through the modal-content gutters too. */
+@media(max-width:650px){
+  .lesson-modal:not(.lesson-modal-reader) .modal-content>.book-material-card{width:calc(100% + 30px);margin-inline:-15px;padding:10px;}
+  .lesson-modal:not(.lesson-modal-reader) .book-material-card>details.native-audio-transcript{width:calc(100% + 20px);max-width:none;margin:14px -10px 0;padding:10px 8px;border-radius:11px;}
+}
