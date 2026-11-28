@@ -16,6 +16,7 @@ import { lessonStories } from '../src/data/stories.js';
 import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences.js';
 import { compareSpanishReading } from '../src/data/speechPractice.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
+import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let checks = 0;
@@ -101,6 +102,14 @@ check(!/SpeechSynthesisUtterance|buildListeningItems\(lessonLibrary\)/.test(list
 check(appSource.includes('function NativeListeningExercises(') && appSource.includes('track.q.map'), 'Original listening activities must use the questions bundled with each source recording');
 const originalListeningQuestionsSource = appSource.slice(appSource.indexOf('function NativeListeningExercises('), appSource.indexOf('function OriginalListeningStation('));
 check(originalListeningQuestionsSource.includes('<BidiText>{item.q}</BidiText>') && originalListeningQuestionsSource.includes('<BidiText>{option}</BidiText>') && originalListeningQuestionsSource.includes('<ListeningExplanation text={item.ex}/>'), 'Spanish listening prompts, answer options, and quoted explanations must use isolated language direction rather than inheriting RTL');
+check(originalListeningQuestionsSource.includes('buildChoiceDeck([{ correct: item.opts[item.a], options: item.opts }])') && originalListeningQuestionsSource.includes('optionOrders[index].map(option'), 'Source listening choices must be randomized for display while preserving each original correct answer');
+const arcadeRunSource = appSource.slice(appSource.indexOf('function GameRun('), appSource.indexOf('function GamesPage('));
+const matchFixture = [{ es: 'uno' }, { es: 'dos' }, { es: 'tres' }, { es: 'cuatro' }];
+const shuffledMatchFixture = shuffleMatchColumn(matchFixture, () => 0);
+check(shuffledMatchFixture.length === matchFixture.length && new Set(shuffledMatchFixture).size === matchFixture.length && shuffledMatchFixture.every((pair, index) => pair !== matchFixture[index]), 'The matching game must shuffle every Arabic choice away from its aligned Spanish answer');
+check(arcadeRunSource.includes('shuffleMatchColumn(matchWords)') && arcadeRunSource.includes('matchMeanings.map(pair =>'), 'The matching game must render an independently randomized meaning column');
+check(appSource.includes('sourceQuizOptions.map(option') && appSource.includes('buildChoiceDeck([question])[0]'), 'Lesson-modal quiz choices must also appear in a randomized order');
+check(arcadeRunSource.includes('buildChoiceDeck(roundBank.filter') && arcadeRunSource.includes('shuffled(item.trim().split(/\\s+/u))'), 'Arcade multiple-choice and sentence-order games must both randomize answer/tile order');
 check(appSource.includes('<BidiText>{sourceQuiz.prompt}</BidiText>') && appSource.includes('<BidiText>{item.prompt}</BidiText>') && appSource.includes('<BidiText>{item.correct}</BidiText>'), 'Every original quiz flow must apply the same language-isolated rendering to Spanish prompts and answer choices');
 check(!appSource.includes('الإسباني والعربي سطرًا بسطر'), 'Transcript UI must omit the removed redundant heading');
 check(appSource.includes('nativeListeningTrackForLesson') && appSource.includes("transcriptSegments(originalTrack?.es || ''") && appSource.includes('listeningArabicTranscripts[originalTrack?.file]'), 'Original recording transcript and complete Arabic translation must come from imported reader data');
@@ -161,6 +170,7 @@ check(directionStyles.includes('.native-flashcard-selectors{display:grid;grid-te
 check(directionStyles.includes('.player-study-actions button.selected:hover:not(:disabled){border-color:#a92329;background:#a92329;color:#fff'), 'Selected listening actions must remain legible on hover');
 check(directionStyles.includes('.transcript-paired-rows>.transcript-row>p{min-width:0;max-width:100%;height:100%') && directionStyles.includes('.listening-tool-panel{width:100%;min-width:0;max-width:100%;overflow:hidden'), 'Paired transcript rectangles and text must stay contained without horizontal overflow');
 check(directionStyles.includes('details.native-audio-transcript{display:block;width:100%;min-width:0') && directionStyles.includes('.lesson-modal:not(.lesson-modal-reader) .modal-content>.book-material-card{width:calc(100% + 30px);margin-inline:-15px') && directionStyles.includes('.lesson-modal:not(.lesson-modal-reader) .book-material-card>details.native-audio-transcript{width:calc(100% + 20px)') && directionStyles.includes('.lesson-modal-reader .modal-content>.book-material-card{width:calc(100% + 16px);margin-inline:-8px'), 'Both lesson and reader modals must expand book material/transcript into their nested side padding on mobile');
+check(directionStyles.includes('.game-run-page{width:calc(100% + 28px);margin-inline:-14px') && directionStyles.includes('.arcade-game-board{padding:14px;}') && directionStyles.includes('.live-match-grid{width:100%;max-width:none'), 'The mobile arcade board and matching columns must use the side space rather than remain artificially narrow');
 check(directionStyles.includes('.book-audio-controls>button.player-play-button{width:60px;height:60px') && directionStyles.includes('border-radius:50%'), 'The central media-play control must remain circular and prominent despite generic audio button rules');
 const listeningStationSource = appSource.slice(appSource.indexOf('function OriginalListeningStation('), appSource.indexOf('function BookLessonMaterials('));
 check(listeningStationSource.includes('<BookAudioPlayer') && listeningStationSource.includes('<NativeListeningExercises') && !listeningStationSource.includes('book-page-preview') && !listeningStationSource.includes('.pages'), 'Listening station must offer original audio and exercises without embedding textbook pages');

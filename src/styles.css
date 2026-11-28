@@ -2043,3 +2043,16 @@ details.native-audio-transcript>.transcript-pair{display:grid;width:100%;min-wid
   .lesson-modal:not(.lesson-modal-reader) .modal-content>.book-material-card{width:calc(100% + 30px);margin-inline:-15px;padding:10px;}
   .lesson-modal:not(.lesson-modal-reader) .book-material-card>details.native-audio-transcript{width:calc(100% + 20px);max-width:none;margin:14px -10px 0;padding:10px 8px;border-radius:11px;}
 }
+
+/* Make the compact match game use the phone/tablet side gutters instead of nesting a narrow board. */
+@media(max-width:760px){
+  .game-run-page{width:calc(100% + 28px);margin-inline:-14px;}
+  .arcade-game-board{padding:14px;}
+  .live-match-grid{width:100%;max-width:none;gap:10px;}
+}
+@media(max-width:650px){
+  .game-run-page{width:calc(100% + 20px);margin-inline:-10px;}
+  .arcade-game-board{padding:12px;}
+  .live-match-grid{gap:8px;}
+}
+@media(max-width:380px){.arcade-game-board{padding:10px;}}

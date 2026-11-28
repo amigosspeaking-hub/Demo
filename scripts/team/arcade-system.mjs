@@ -8,7 +8,7 @@ import { lessonStories } from '../../src/data/stories.js';
 import { lessonSentenceBanks } from '../../src/data/sentences.js';
 import { courseBookMaterials } from '../../src/data/courseMaterials.js';
 import bookActivities from '../../src/data/bookActivities.json' with { type: 'json' };
-import { arcadeScoring, buildChoiceDeck } from '../../src/data/arcadeEngine.js';
+import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from '../../src/data/arcadeEngine.js';
 
 let checks = 0;
 const check = (condition, message) => { checks += 1; assert.ok(condition, message); };
@@ -45,6 +45,13 @@ check(answerSlots.every((slot, index) => index === 0 || slot !== answerSlots[ind
 for (let index = 0; index < answerSlots.length; index += 4) {
   check(new Set(answerSlots.slice(index, index + 4)).size === 4, `Questions ${index + 1}-${index + 4} must balance correct answers across A/B/C/D`);
 }
+const matchItems = [{ es: 'uno' }, { es: 'dos' }, { es: 'tres' }, { es: 'cuatro' }];
+const matchColumn = shuffleMatchColumn(matchItems, () => 0);
+check(matchColumn.length === 4 && new Set(matchColumn).size === 4, 'The matching-game meaning column must preserve every unique pair exactly once');
+check(matchColumn.every((item, index) => item !== matchItems[index]), 'Matching-game meanings must be independently deranged so no correct pair stays beside its prompt');
+check(gameRunSource.includes('shuffleMatchColumn(matchWords)') && gameRunSource.includes('matchMeanings.map(pair =>'), 'Matching game must render its right-hand answers in an independent shuffled order');
+check(app.includes('buildChoiceDeck([question])[0]') && app.includes('sourceQuizOptions.map(option'), 'Lesson-modal quiz answer positions must also be randomized');
+check(app.includes('buildChoiceDeck([{ correct: item.opts[item.a], options: item.opts }])') && app.includes('optionOrders[index].map(option'), 'Original listening exercise answer positions must be randomized without changing source answer keys');
 
 let totals = { pairs: 0, quiz: 0, story: 0, order: 0, originalListening: 0 };
 for (const [id, lesson] of Object.entries(lessonLibrary)) {

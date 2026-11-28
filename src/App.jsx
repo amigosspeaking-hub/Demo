@@ -9,7 +9,7 @@ import { buildVocabularyExamples, findRelatedVocabularyExample } from './data/vo
 import { compareSpanishReading } from './data/speechPractice.js';
 import { courseBookMaterials } from './data/courseMaterials.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
-import { arcadeScoring, buildChoiceDeck } from './data/arcadeEngine.js';
+import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUtils.js';
 import './components/direct-reader.css';
 import {
@@ -469,6 +469,11 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
   const grammarGuide = grammarGuides[lessonId];
   const quiz = step >= words.length;
   const sourceQuiz = quiz ? nativeQuestionsForLesson(lessonId).find(item => !item.listening) : null;
+  const sourceQuizOptions = useMemo(() => {
+    if (!quiz) return [];
+    const question = nativeQuestionsForLesson(lessonId).find(item => !item.listening);
+    return question ? buildChoiceDeck([question])[0] || [] : [];
+  }, [lessonId, quiz]);
   const quizPassed = Boolean(sourceQuiz && answer === sourceQuiz.correct);
   function next() { if (quiz) { if (quizPassed) onComplete(); return; } setStep(step + 1); setAnswer(null); }
   return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className={`lesson-modal ${readerOpen ? 'lesson-modal-reader' : ''}`} role="dialog" aria-modal="true" aria-labelledby={readerOpen ? 'book-reader-title' : 'lesson-title'}>
@@ -487,7 +492,7 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
       <button className="save-in-lesson" onClick={() => onSaveWord(current.es)}><Bookmark size={16} fill={savedWords.includes(current.es) ? 'currentColor' : 'none'}/>{savedWords.includes(current.es) ? 'اتحفظت في قاموسك' : 'احفظ الكلمة'}</button>
     </> : <>
       <div className="lesson-step-label">{sourceQuiz ? 'سؤال من تمارين الكتاب الأصلي' : 'الأنشطة الأصلية للمحاضرة'}</div><div className="quiz-finish-icon">{sourceQuiz ? '🎯' : '📖'}</div><h2 id="lesson-title">{sourceQuiz ? 'اختبر فهمك' : 'كمّل التدريب من صفحات الكتاب'}</h2>
-      {sourceQuiz ? <><p className="quiz-finish-question"><BidiText>{sourceQuiz.prompt}</BidiText></p><div className="modal-quiz-answers">{sourceQuiz.options.map(option => <button key={option} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} className={`${answer === option ? (option === sourceQuiz.correct ? 'correct' : 'wrong') : ''} ${answer !== null && option === sourceQuiz.correct ? 'correct' : ''}`} onClick={() => setAnswer(option)}><BidiText>{option}</BidiText>{answer === option && option === sourceQuiz.correct && <Check size={16}/>}</button>)}</div>{answer !== null && <div className={`quiz-feedback ${quizPassed ? 'good' : 'try-again'}`}>{quizPassed ? 'إجابة صحيحة — ممتاز!' : <>راجع الإجابة الصحيحة: <BidiText>{sourceQuiz.correct}</BidiText></>}<small><ListeningExplanation text={sourceQuiz.explanation}/></small></div>}</> : <><p className="quiz-finish-question">مافيش بنك أسئلة رقمي أصلي لهذه الوحدة؛ افتح ملف المحاضرة واستخدم التدريبات التفاعلية الموجودة فيه.</p><button className="primary-button" onClick={() => setReaderOpen(true)} disabled={!reader}>افتح تدريبات الوحدة الأصلية <BookOpen size={16}/></button></>}
+      {sourceQuiz ? <><p className="quiz-finish-question"><BidiText>{sourceQuiz.prompt}</BidiText></p><div className="modal-quiz-answers">{sourceQuizOptions.map(option => <button key={option} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} className={`${answer === option ? (option === sourceQuiz.correct ? 'correct' : 'wrong') : ''} ${answer !== null && option === sourceQuiz.correct ? 'correct' : ''}`} onClick={() => setAnswer(option)}><BidiText>{option}</BidiText>{answer === option && option === sourceQuiz.correct && <Check size={16}/>}</button>)}</div>{answer !== null && <div className={`quiz-feedback ${quizPassed ? 'good' : 'try-again'}`}>{quizPassed ? 'إجابة صحيحة — ممتاز!' : <>راجع الإجابة الصحيحة: <BidiText>{sourceQuiz.correct}</BidiText></>}<small><ListeningExplanation text={sourceQuiz.explanation}/></small></div>}</> : <><p className="quiz-finish-question">مافيش بنك أسئلة رقمي أصلي لهذه الوحدة؛ افتح ملف المحاضرة واستخدم التدريبات التفاعلية الموجودة فيه.</p><button className="primary-button" onClick={() => setReaderOpen(true)} disabled={!reader}>افتح تدريبات الوحدة الأصلية <BookOpen size={16}/></button></>}
     </>}</div>
     <div className={`modal-footer ${courseMode ? 'course-modal-footer' : ''}`}>
       {readerOpen ? <span>صفحات الكتاب والتدريبات داخل الموقع</span> : <>
@@ -703,12 +708,24 @@ function ListeningExplanation({ text = '' }) {
 }
 function NativeListeningExercises({ track, showPageReference = true }) {
   const [answers, setAnswers] = useState({});
+  const optionOrders = useMemo(() => (track?.q || []).map(item => buildChoiceDeck([{ correct: item.opts[item.a], options: item.opts }])[0] || []), [track?.file]);
   useEffect(() => setAnswers({}), [track?.file]);
   if (!track?.q?.length) return null;
-  return <section className="native-listening-exercises"><div className="native-activity-heading"><span className="eyebrow"><Headphones size={14}/> نشاط الاستماع الأصلي</span><b>{track.q.length} أسئلة{showPageReference && track.page ? ` · صفحة ${track.page}` : ''}</b></div>
-    {track.q.map((item, index) => <article className="native-listening-question" key={`${track.file}-${index}`}><h4 lang={isSpanishText(item.q) ? 'es' : 'ar'} dir={isSpanishText(item.q) ? 'ltr' : 'rtl'}><BidiText>{item.q}</BidiText></h4><div className="native-listening-options">{item.opts.map((option, choice) => <button key={option} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} className={`${answers[index] === choice ? (choice === item.a ? 'is-correct' : 'is-wrong') : ''} ${answers[index] !== undefined && choice === item.a ? 'is-correct' : ''}`} onClick={() => setAnswers(value => ({ ...value, [index]: choice }))} disabled={answers[index] !== undefined}><BidiText>{option}</BidiText></button>)}</div>{answers[index] !== undefined && <p className="native-listening-feedback">{answers[index] === item.a ? 'صحيح — ' : 'الإجابة من ملف الكتاب: '}<ListeningExplanation text={item.ex}/></p>}</article>)}</section>;
+  return <section className="native-listening-exercises">
+    <div className="native-activity-heading"><span className="eyebrow"><Headphones size={14}/> نشاط الاستماع الأصلي</span><b>{track.q.length} أسئلة{showPageReference && track.page ? ` · صفحة ${track.page}` : ''}</b></div>
+    {track.q.map((item, index) => {
+      const selected = answers[index];
+      const correct = item.opts[item.a];
+      return <article className="native-listening-question" key={`${track.file}-${index}`}>
+        <h4 lang={isSpanishText(item.q) ? 'es' : 'ar'} dir={isSpanishText(item.q) ? 'ltr' : 'rtl'}><BidiText>{item.q}</BidiText></h4>
+        <div className="native-listening-options">
+          {optionOrders[index].map(option => <button key={option} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} className={`${selected === option ? (option === correct ? 'is-correct' : 'is-wrong') : ''} ${selected !== undefined && option === correct ? 'is-correct' : ''}`} onClick={() => setAnswers(value => ({ ...value, [index]: option }))} disabled={selected !== undefined}><BidiText>{option}</BidiText></button>)}
+        </div>
+        {selected !== undefined && <p className="native-listening-feedback">{selected === correct ? 'صحيح — ' : 'الإجابة من ملف الكتاب: '}<ListeningExplanation text={item.ex}/></p>}
+      </article>;
+    })}
+  </section>;
 }
-
 function OriginalListeningStation({ lessonId }) {
   const material = courseBookMaterials[lessonId];
   const [trackIndex, setTrackIndex] = useState(0);
@@ -1250,6 +1267,7 @@ function GameRun({ game, lesson, stage, mode, onBack, onFinish, record }) {
   const item = roundBank[index];
   const question = item && typeof item === 'object' ? item : null;
   const matchWords = useMemo(() => game.id === 'match' ? shuffled(roundBank) : [], [game.id, roundBank]);
+  const matchMeanings = useMemo(() => game.id === 'match' ? shuffleMatchColumn(matchWords) : [], [game.id, matchWords]);
   const sentenceTokens = useMemo(() => typeof item === 'string' ? shuffled(item.trim().split(/\s+/u)) : [], [item, roundSeed]);
   const choiceDeck = useMemo(() => buildChoiceDeck(roundBank.filter(item => item && typeof item === 'object')), [roundBank]);
   const choices = question ? choiceDeck[index] || [] : [];
@@ -1362,7 +1380,7 @@ function GameRun({ game, lesson, stage, mode, onBack, onFinish, record }) {
       <p className="game-instructions">{game.instructions}</p><p className="game-scoring-rule"><Sparkles size={14}/><span>نظام نقاط اللعبة: {arcadeScoring[game.id].label}. الوضع الحالي يطبّق مضاعف {mode.multiplier}×.</span></p>
       {game.id === 'match' ? <>
         <h2>اختار الإسباني ومعناه</h2>
-        <div className="live-match-grid"><div>{matchWords.map(pair => <div key={pair.es} className={`live-match-choice ${selectedMatch === pair.es ? 'selected' : ''} ${matched.includes(pair.es) ? 'matched' : ''}`}><button className="live-match-text" onClick={() => { if (!matched.includes(pair.es)) { setSelectedMatch(pair.es); setFeedback({ text: 'دلوقتي اختار المعنى بالعربي.', tone: 'neutral' }); } }} disabled={matched.includes(pair.es)} lang="es" dir="ltr">{pair.es}</button><button className="match-sound" onClick={() => speakSpanish(pair.es)} aria-label={`اسمع ${pair.es}`}><Volume2 size={15}/></button></div>)}</div><div>{matchWords.map(pair => <button key={`${pair.es}-ar`} className={`live-match-choice arabic ${matched.includes(pair.es) ? 'matched' : ''}`} onClick={() => selectMatchArabic(pair.ar)} disabled={matched.includes(pair.es)}>{pair.ar}</button>)}</div></div>
+        <div className="live-match-grid"><div>{matchWords.map(pair => <div key={pair.es} className={`live-match-choice ${selectedMatch === pair.es ? 'selected' : ''} ${matched.includes(pair.es) ? 'matched' : ''}`}><button className="live-match-text" onClick={() => { if (!matched.includes(pair.es)) { setSelectedMatch(pair.es); setFeedback({ text: 'دلوقتي اختار المعنى بالعربي.', tone: 'neutral' }); } }} disabled={matched.includes(pair.es)} lang="es" dir="ltr">{pair.es}</button><button className="match-sound" onClick={() => speakSpanish(pair.es)} aria-label={`اسمع ${pair.es}`}><Volume2 size={15}/></button></div>)}</div><div>{matchMeanings.map(pair => <button key={`${pair.es}-ar`} className={`live-match-choice arabic ${matched.includes(pair.es) ? 'matched' : ''}`} onClick={() => selectMatchArabic(pair.ar)} disabled={matched.includes(pair.es)}>{pair.ar}</button>)}</div></div>
       </> : game.id === 'order' ? <>
         <h2>رتّب كلمات الجملة</h2>
         <p className="order-built" lang="es" dir="ltr">{order.map((tile, position) => <button key={`${tile}-${position}`} onClick={() => { setOrder(value => value.filter((_, at) => at !== position)); setUsedTiles(value => value.filter(index => index !== tile)); setSelected(null); }}>{sentenceTokens[tile]}</button>)}</p>

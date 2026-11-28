@@ -19,6 +19,18 @@ function shuffled(items, random) {
   return copy;
 }
 
+// Randomize the right-hand matching column without leaving any correct pair side by side.
+export function shuffleMatchColumn(items, random = Math.random) {
+  const original = [...items];
+  if (original.length < 2) return original;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const candidate = shuffled(original, random);
+    if (candidate.every((item, index) => item !== original[index])) return candidate;
+  }
+  const shift = 1 + randomIndex(original.length - 1, random);
+  return [...original.slice(shift), ...original.slice(0, shift)];
+}
+
 // Vary the correct answer position, guarantee no adjacent questions share it,
 // and balance A/B/C/D within each block of four questions.
 export function buildChoiceDeck(questions, random = Math.random) {
