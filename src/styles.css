@@ -99,7 +99,6 @@
 @media(max-width:650px){.program-plan{padding:15px;margin-top:17px;border-radius:14px}.program-plan-heading{margin-bottom:12px}.program-plan-heading h2{font-size:16px}.program-plan-heading p{font-size:9px}.program-plan-grid{grid-template-columns:1fr;gap:7px}.program-plan-card{min-height:0;padding:10px}.program-plan-card h3{font-size:10px}.program-plan-card p{font-size:8px}.assistant-capabilities{padding:11px;gap:8px}.assistant-capability-icon{width:31px;height:31px}.assistant-capability-copy h3{font-size:10px}.assistant-capability-copy p{font-size:9px}.assistant-capability-copy small{font-size:8px}}
 
 /* Responsive layouts: compact navigation for tablet/phone, full sidebar on laptops */
-html,body{overflow-x:hidden}
 .app-shell,.main-area,.page-content{min-width:0}
 img,svg{max-width:100%}
 @media(max-width:760px){
@@ -1206,7 +1205,7 @@ button:disabled{cursor:not-allowed}
 .book-audio-controls>button.player-play-button:hover{transform:scale(1.06);border-color:#fff4d7;background:linear-gradient(145deg,#be252b,#93181f);color:#fff;}
 .book-audio-controls>button.player-skip{width:46px;height:46px;min-height:46px;display:grid;place-items:center;padding:0;border:1px solid #ecdfcb;border-radius:50%;background:#fff;color:#866b50;}
 .book-audio-controls>button.player-skip:hover{transform:scale(1.06);border-color:#d3b56e;background:#fff7e5;color:#735537;}
-.listening-tool-panel{width:100%;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;}
+.listening-tool-panel{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
 .listening-tool-panel .transcript-pair{width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:12px;}
 .transcript-language{min-width:0;max-width:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:9px;overflow:hidden;padding:13px;border:1px solid #ece6dc;border-radius:14px;background:#fff;box-sizing:border-box;}
 .transcript-language>small{display:block;padding-bottom:8px;border-bottom:1px solid #eee7dc;font:800 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;letter-spacing:.04em;}
@@ -1232,13 +1231,13 @@ button:disabled{cursor:not-allowed}
 }
 
 /* One shared transcript frame with exact Spanish-left / Arabic-right line pairing. */
-.native-audio-transcript.listening-tool-panel{display:block;padding:18px;border:1px solid #e7d9c4;border-radius:18px;background:#fffdf9;overflow:hidden;}
+.native-audio-transcript.listening-tool-panel{display:block;padding:18px;border:1px solid #e7d9c4;border-radius:18px;background:#fffdf9;}
 .native-audio-transcript.listening-tool-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #eee4d5;}
 .transcript-column-heads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;width:100%;direction:ltr;}
 .transcript-column-heads>span{min-width:0;padding:10px 12px;background:#fbf5e9;font-size:13px;font-weight:800;}
 .transcript-column-heads>span:first-child{border-radius:10px 0 0 0;color:#aa2028;text-align:left;}
 .transcript-column-heads>span:last-child{border-left:1px solid #eee2cf;border-radius:0 10px 0 0;color:#795b35;text-align:right;}
-.listening-tool-panel .transcript-pair{display:block;width:100%;max-width:100%;min-width:0;margin:0;overflow:hidden;border:1px solid #eee4d5;border-top:0;border-radius:0 0 12px 12px;background:#fff;direction:ltr;}
+.listening-tool-panel .transcript-pair{display:block;width:100%;max-width:100%;min-width:0;margin:0;border:1px solid #eee4d5;border-top:0;border-radius:0 0 12px 12px;background:#fff;direction:ltr;}
 .transcript-paired-lines{display:grid!important;grid-template-columns:minmax(0,1fr);}
 .transcript-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border-bottom:1px solid #f0ebe3;direction:ltr;}
 .transcript-row:last-child{border-bottom:0;}
@@ -1403,7 +1402,7 @@ button:disabled{cursor:not-allowed}
 }
 
 /* Pair each complete Spanish turn with its exact Arabic counterpart in the same two-cell row. */
-.transcript-pair.transcript-paired-rows{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;direction:ltr!important;overflow:hidden;}
+.transcript-pair.transcript-paired-rows{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;direction:ltr!important;}
 .transcript-paired-rows>.transcript-row{min-width:0;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch;gap:0;border:1px solid #eee7dc;border-bottom:0;border-radius:0;background:#fff;direction:ltr;}
 .transcript-cue{display:inline;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:inherit;text-decoration:underline dotted;text-decoration-color:#c39b60;text-underline-offset:3px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
 .transcript-cue:hover,.transcript-cue:focus-visible{background:#f7edd9;outline:2px solid #d7b878;outline-offset:1px;}
@@ -2237,9 +2236,9 @@ button:focus-visible,input:focus-visible{outline-color:#bd655d}
 /* The live listening-station transcript is a flat, full-width reading surface on phones. */
 @media(max-width:650px){
   .book-listening-library .listening-station .native-audio-transcript.listening-tool-panel{
-    width:calc(100% + 24px);
-    max-width:none;
-    margin-inline:-12px;
+    width:100%;
+    max-width:100%;
+    margin-inline:0;
     padding:0;
     border:0;
     border-radius:0;
@@ -2592,7 +2591,7 @@ html,body,#root,.app-shell{width:100%;max-width:100%;min-width:0;}
 @container grammarGuide (max-width:520px){.grammar-focus-grid{grid-template-columns:minmax(0,1fr);gap:8px}.grammar-example-row{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;padding:9px}.grammar-example-row>b,.grammar-example-row>span[lang="ar"]{min-width:0;overflow-wrap:anywhere;}}
 @container grammarGuide (max-width:380px){.grammar-example-row{grid-template-columns:20px minmax(0,1fr) 32px;}.grammar-example-row>span[lang="ar"]{grid-column:2;grid-row:2;}.grammar-example-row>button{grid-column:3;grid-row:1/3;}}
 @container grammarVisual (max-width:480px){.grammar-visual-content{grid-template-columns:minmax(0,1fr);}.grammar-visual-content>.grammar-card-art{min-height:150px;aspect-ratio:1.8;}.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}}
-/* The app is the viewport root, including when the preview host gives #root a narrower intrinsic width. */
+/* Keep the root and mobile content within the viewport without introducing horizontal overflow. */
 body{min-width:280px;}
-#root{width:100vw;max-width:100vw;min-width:0;}
-@media(max-width:760px){.main-area{width:100vw;max-width:100vw;margin-inline-start:0;}.page-content{width:100%;max-width:100%;}}
+#root{width:100%;max-width:100%;min-width:0;}
+@media(max-width:760px){.main-area{width:100%;max-width:100%;margin-inline-start:0;}.page-content{width:100%;max-width:100%;}}

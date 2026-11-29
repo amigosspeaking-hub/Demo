@@ -9,7 +9,8 @@ import { buildVocabularyExamples, findRelatedVocabularyExample } from './data/vo
 import { compareSpanishReading } from './data/speechPractice.js';
 import { buildLevelCards, createCustomCard, getStudyCards, mergeStudyData, parseStudyDeck, serializeStudyDeck } from './data/studyDeck.js';
 import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStudyDuration, achievementProgress, localDayKey } from './data/progressUtils.js';
-import { courseBookMaterials } from './data/courseMaterials.js';
+import { courseBookMaterials as sourceCourseBookMaterials } from './data/courseMaterials.js';
+import { siteAsset } from './data/siteAssets.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { drawUniqueQuestions } from './data/examQuestions.js';
@@ -23,6 +24,12 @@ import {
   LockKeyhole, MoreHorizontal, Play, Search, Settings2,
   Sparkles, Target, Trophy, Volume2, X, Zap, Heart, Mic, RotateCcw, Timer, Shuffle, Download, Upload, Plus
 } from 'lucide-react';
+
+const courseBookMaterials = Object.fromEntries(Object.entries(sourceCourseBookMaterials).map(([lessonId, material]) => [lessonId, {
+  ...material,
+  pages: material.pages.map(page => ({ ...page, src: siteAsset(page.src) })),
+  tracks: material.tracks.map(track => ({ ...track, src: siteAsset(track.src) })),
+}]));
 
 const levels = [
   { id: 'A1', name: 'بداية المشوار', book: 'Aula internacional Plus 1', tone: 'mint', lessons: 60, progress: 0, unlocked: true, summary: '١٠ وحدات · ١٠ محاضرات في المسار', topics: [
@@ -454,7 +461,7 @@ function originalReaderForLesson(id) {
   const firstPage = material?.pages?.[0]?.page;
   const units = readerUnitsForLesson(id);
   if (!course || !firstPage || !units.length) return null;
-  return { course, unit: material.unit, title: material.title, lessonId: id, page: firstPage, src: `/materials/readers/${course}/index.html?unit=${encodeURIComponent(units.join(','))}#p${firstPage}` };
+  return { course, unit: material.unit, title: material.title, lessonId: id, page: firstPage, src: siteAsset(`/materials/readers/${course}/index.html?unit=${encodeURIComponent(units.join(','))}#p${firstPage}`) };
 }
 
 function OriginalBookReader({ reader }) {
@@ -1036,7 +1043,7 @@ function GrammarText({ text = '' }) {
 }
 function GrammarCardArtwork({ lessonId, title, topic }) {
   const art = grammarVisuals[lessonId] || { symbol: '¿?', label: 'قاعدة إسبانية', tone: 'question' };
-  if (art.image) return <div className="grammar-card-art has-generated-image"><img src={art.image} alt={`رسم كرتوني: ${art.alt || title}`} loading="lazy"/><span className="grammar-art-label"><bdi lang="es" dir="ltr">{art.symbol}</bdi></span></div>;
+  if (art.image) return <div className="grammar-card-art has-generated-image"><img src={siteAsset(art.image)} alt={`رسم كرتوني: ${art.alt || title}`} loading="lazy"/><span className="grammar-art-label"><bdi lang="es" dir="ltr">{art.symbol}</bdi></span></div>;
   return <div className={`grammar-card-art grammar-card-art--${art.tone}`} aria-hidden="true">
     <span className="grammar-art-spark grammar-art-spark-one">✦</span><span className="grammar-art-spark grammar-art-spark-two">✧</span>
     <div className="grammar-art-mascot"><i className="grammar-art-hair"/><i className="grammar-art-eye grammar-art-eye-one"/><i className="grammar-art-eye grammar-art-eye-two"/><i className="grammar-art-smile"/><i className="grammar-art-body"/></div>
@@ -1179,7 +1186,7 @@ function GrammarPage({ stage, focusLessonId }) {
         </div>
         <div className="grammar-progress-track" role="progressbar" aria-label="تقدم إتقان القواعد" aria-valuemin="0" aria-valuemax={Math.max(lessons.length, 1)} aria-valuenow={completedCount}><i style={{ width: `${lessons.length ? completedCount / lessons.length * 100 : 0}%` }}/></div>
       </div>
-      <div className={`grammar-hero-art${selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? ' has-lesson-image' : ''}`} aria-hidden="true">{selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? <img src={grammarVisuals[selectedGuide.lesson.id].image} alt=""/> : <><span>GRAMÁTICA</span><b>{selectedGuide ? grammarVisuals[selectedGuide.lesson.id]?.symbol || '¿?' : '¿?'}</b><i>{selectedGuide ? selectedGuide.lesson.id : 'ABC'}</i><em>¡</em></>}</div>
+      <div className={`grammar-hero-art${selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? ' has-lesson-image' : ''}`} aria-hidden="true">{selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? <img src={siteAsset(grammarVisuals[selectedGuide.lesson.id].image)} alt=""/> : <><span>GRAMÁTICA</span><b>{selectedGuide ? grammarVisuals[selectedGuide.lesson.id]?.symbol || '¿?' : '¿?'}</b><i>{selectedGuide ? selectedGuide.lesson.id : 'ABC'}</i><em>¡</em></>}</div>
     </section>
     {!selectedLessonId && <section className="grammar-study-toolbar" aria-label="البحث والتصفية في القواعد">
       <label className="grammar-search"><Search size={19}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ابحث في القواعد أو الأمثلة الإسبانية" aria-label="ابحث في قواعد الجرامر"/>{query && <button type="button" onClick={() => setQuery('')} aria-label="مسح البحث"><X size={16}/></button>}</label>
@@ -1431,7 +1438,7 @@ function nativeQuestionsForLesson(lessonId) {
   return [...fromQuiz, ...fromListening].map((item, index) => {
     const sourceTrack = item.file ? original.listen.tracks.find(track => track.file === item.file) : null;
     const materialTrack = sourceTrack ? courseBookMaterials[lessonId]?.tracks.find(track => track.src.endsWith(`/${sourceTrack.file}`)) : null;
-    const stageAudio = sourceTrack?.file ? `/materials/books/${stageId}/audio/${sourceTrack.file}` : null;
+    const stageAudio = sourceTrack?.file ? siteAsset(`/materials/books/${stageId}/audio/${sourceTrack.file}`) : null;
     return {
       id: `${unit}-${item.file || 'quiz'}-${index}-${item.q}`,
       prompt: item.q,
