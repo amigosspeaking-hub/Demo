@@ -1,10 +1,16 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, Check, ChevronDown, CircleHelp, Eye, EyeOff, Headphones, Lightbulb, Volume2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, Volume2 } from 'lucide-react';
 import { bookPracticeA11 } from '../data/bookPracticeA11.js';
 import { siteAsset, siteImage } from '../data/siteAssets.js';
 import './book-practice.css';
 
 const topics = ['الكل', ...new Set(bookPracticeA11.map(item => item.topic))];
+const workbookUnits = [
+  { number: 0, title: 'En el aula', summary: 'عبارات الفصل والتحيات', status: 'قريبًا' },
+  { number: 1, title: 'Nosotros y nosotras', summary: 'التعارف، الجنسيات، المهن والأرقام', status: 'متاحة', available: true },
+  { number: 2, title: 'Quiero aprender español', summary: 'اللغات وطرق تعلّم الإسبانية', status: 'قريبًا' },
+  { number: 3, title: '¿Dónde está Santiago?', summary: 'الأماكن والبلدان والطقس', status: 'قريبًا' },
+];
 
 function isSpanishLine(text) {
   return /^[\p{Script=Latin}\d¿¡]/u.test(String(text).trim());
@@ -12,6 +18,7 @@ function isSpanishLine(text) {
 
 function BookPracticePage() {
   const [filter, setFilter] = useState('الكل');
+  const [selectedUnit, setSelectedUnit] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
   const exercises = useMemo(() => bookPracticeA11.filter(item => filter === 'الكل' || item.topic === filter), [filter]);
 
@@ -24,7 +31,25 @@ function BookPracticePage() {
     });
   }
 
+  if (!selectedUnit) return <section className="book-practice-page book-unit-picker" aria-labelledby="book-unit-picker-title">
+    <header className="book-unit-picker-hero">
+      <span className="book-practice-kicker"><BookOpen size={16}/> مكتبة تدريبات الكتاب <span>A1.1</span></span>
+      <h2 id="book-unit-picker-title">اختار الوحدة اللي عايز تراجعها</h2>
+      <p>كل وحدة هتفتح تدريبات <b lang="es" dir="ltr">Más ejercicios</b> بإجاباتها، ومصدر كل نشاط من صفحات الكتاب.</p>
+      <div className="book-unit-picker-meta"><span>📘 Aula internacional Plus 1</span><span>تجربة الوحدة الأولى جاهزة</span></div>
+    </header>
+    <div className="book-unit-grid" aria-label="وحدات تدريبات الكتاب">
+      {workbookUnits.map(unit => <article key={unit.number} className={`book-unit-card${unit.available ? ' available' : ' coming-soon'}`}>
+        <div className="book-unit-card-top"><span className="book-unit-card-number">{String(unit.number).padStart(2, '0')}</span><span className={`book-unit-status${unit.available ? ' ready' : ''}`}>{unit.available ? <Check size={13}/> : <LockKeyhole size={13}/>} {unit.status}</span></div>
+        <div className="book-unit-card-copy"><span>UNIDAD {unit.number}</span><h3 lang="es" dir="ltr">{unit.title}</h3><p>{unit.summary}</p></div>
+        {unit.available ? <><div className="book-unit-card-details"><span><BookOpen size={14}/> 28 تمرينًا</span><span>صفحات 141–147</span></div><button type="button" className="book-unit-open" onClick={() => setSelectedUnit(unit.number)}>افتح تدريبات الوحدة <ArrowRight size={16}/></button></> : <div className="book-unit-card-details"><span>المحتوى بيتجهّز</span></div>}
+      </article>)}
+    </div>
+    <p className="book-unit-picker-foot"><Lightbulb size={16}/> الوحدات اللي عليها «قريبًا» هتظهر هنا لما تكتمل تدريباتها الموثّقة.</p>
+  </section>;
+
   return <section className="book-practice-page" aria-labelledby="book-practice-title">
+    <button type="button" className="book-practice-back" onClick={() => setSelectedUnit(null)}><ArrowRight size={17}/> رجوع لاختيار الوحدة</button>
     <header className="book-practice-hero">
       <div className="book-practice-hero-copy">
         <span className="book-practice-kicker"><BookOpen size={16}/> تدريبات من الكتاب الأصلي <span>A1.1</span></span>
