@@ -1,6 +1,17 @@
 /* App-wide readable type, composed after the base theme. */
-:root { font-size: 16px; }
-.app-shell { font-size: 16px; }
+:root {
+  font-size: 16px;
+  font-synthesis: weight;
+  --font-arabic: 'IBM Plex Sans Arabic', 'DM Sans', sans-serif;
+  --font-spanish: 'DM Sans', 'IBM Plex Sans Arabic', sans-serif;
+}
+body { font-family: var(--font-arabic); line-height: 1.6; }
+:lang(ar) { font-family: var(--font-arabic); }
+:lang(es) { font-family: var(--font-spanish); }
+.app-shell { font-family: var(--font-arabic); font-size: 16px; }
+.side-streak b, .profile-copy b { font-size: 13px !important; line-height: 1.4; }
+.side-streak span, .profile-copy span, .streak-chip span { font-size: 12px !important; line-height: 1.45; }
+.nav-new { font-size: 11px !important; }
 .sidebar { width: 270px; padding: 28px 18px 20px; }
 .main-area { margin-inline-start: 270px; }
 .brand small { font-size: 13px !important; }
@@ -218,6 +229,37 @@
   .listening-station-head { align-items: flex-start; flex-direction: column; }
   .listening-station-badge { align-self: flex-start; }
   .activity-source-empty { border-radius: 17px; }
+
+  /* Keep the selected lesson description beneath, never beside, the mobile picker. */
+  .arcade-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+  .arcade-controls .arcade-lesson-picker {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+  }
+  .arcade-selected-lesson {
+    grid-column: 1;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: #f7f6f3;
+    font-size: 13px;
+    line-height: 1.65;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Keep reading controls aligned with Instituto Amigos colors. */
@@ -261,5 +303,87 @@
     padding: 0 7px 5px;
     font-size: 10px;
     line-height: 1.5;
+  }
+}
+
+/* Consistent legibility for supporting labels across every study section. */
+.page-content :where(
+  .home-book-caption, .home-book-caption *,
+  .home-stage-progress-copy, .home-stage-progress-copy *,
+  .lesson-card-details, .lesson-card-details *, .lesson-card-index,
+  .island-summary-copy, .island-summary-copy *, .island-meta, .island-meta *,
+  .island-step-number, .island-step-copy, .island-step-copy *, .island-step-action,
+  .island-next-hint, .island-flag,
+  .story-line-number, .story-vocabulary-chip, .story-vocabulary-chip *,
+  .arcade-game-record, .arcade-game-record *,
+  .vocab-eyebrow, .vocab-eyebrow *, .vocab-summary-total, .vocab-summary-total *,
+  .vocab-summary-saved, .vocab-summary-saved *, .vocab-results, .vocab-context-label,
+  .achievement-count, .today-focus > div > span,
+  .grammar-hero-stats > div > span, .exam-start-facts > div > span,
+  .listening-playlist-head > span, .station-track-count
+) {
+  font-size: max(12px, .75em) !important;
+  line-height: 1.5;
+}
+.page-content .arcade-selected-lesson { font-size: 13px !important; }
+.page-content :where(
+  .island-cover > b, .island-completion-status,
+  .hero-sound-mark > b, .book-audio-controls .player-skip > span,
+  .grammar-hero-art > span, .grammar-filter-tabs button > b,
+  .grammar-focus-card-head > span, .vocab-filters button > span
+) {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+
+@media (max-width: 650px) {
+  .page-content .learning-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-content .learning-flow > * {
+    min-width: 0;
+  }
+  .page-content .native-learning-selectors {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .page-content .native-learning-selectors .course-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .page-content .exam-start-panel {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-content-listening .spanish-listening-hero {
+    min-height: 0;
+    padding: 25px 16px 18px;
+  }
+  .page-content-listening .spanish-hero-art {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-content .native-learning-selectors .course-select {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 4px;
+    height: auto;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+  .page-content .native-learning-selectors .course-select > span {
+    white-space: normal;
+  }
+  .page-content .native-learning-selectors .course-select .bidi-select-trigger > span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
   }
 }

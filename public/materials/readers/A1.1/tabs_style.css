@@ -274,3 +274,9 @@ body.xtra-on .stage,body.xtra-on .docnav,body.xtra-on .top{display:none!importan
 }
 
 #editBtn,#openAdmin,#adminPanel,#editTray{display:none!important;}
+
+/* Keep exercise metadata readable without enlarging the page-image answer markers. */
+.xtra :where(.pill,.tagx,.refx,.xopt .k,.xdot,.ring .rl,.xr-h,.xr-a .rf,.fc-badge,.xls-row .trk,.xls-row .ttl span,.xseek .tm,.xclock .lb){
+  font-size:max(12px,.75em)!important;
+  line-height:1.5;
+}
