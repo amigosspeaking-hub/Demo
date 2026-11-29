@@ -17,6 +17,7 @@ import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences
 import { compareSpanishReading } from '../src/data/speechPractice.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
 import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
+import { drawUniqueQuestions, uniqueQuestionPool } from '../src/data/examQuestions.js';
 import { buildLevelCards } from '../src/data/studyDeck.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -140,6 +141,43 @@ check(appSource.includes('nativeQuestionsForLesson(lesson.id).filter(item => ite
 check(appSource.includes('function nativeQuestionsForLesson(lessonId)') && appSource.includes('original.quiz?.[unit]'), 'Quiz pools must be sourced from each original book unit');
 check(appSource.includes('original.listen?.bank') && appSource.includes('item.tunit === unit'), 'Listening questions in quizzes must retain their source unit');
 check(appSource.includes('model?.n || 40') && appSource.includes('model?.minutes || 60'), 'Exam timing and length must come from the original exam model metadata');
+const examQuestionCount = Object.values(bookActivities.stages || {}).reduce((total, stage) => total + Object.values(stage.quiz || {}).reduce((sum, questions) => sum + questions.length, 0) + (stage.listen?.bank || []).length, 0);
+check(examQuestionCount === 276, `Expected 276 original multiple-choice questions; found ${examQuestionCount}`);
+const sourceCorrections = bookActivities.stages['A1.1'].quiz.u0;
+check(sourceCorrections[7].opts[sourceCorrections[7].a] === 'España' && !/ceta/iu.test(sourceCorrections[7].ex), 'Zaragoza explanation must preserve the correct country answer without the contradicted letter-name claim');
+check(sourceCorrections[11].q === '«Chau» es…' && sourceCorrections[11].opts[sourceCorrections[11].a] === 'una despedida' && sourceCorrections[11].ref === 'p. 11', 'Chau question must use the farewell supported by the printed page instead of an unsupported country attribution');
+const sevillaQuestion = bookActivities.stages['A1.3'].quiz.u8[10];
+check(sevillaQuestion.q === '¿Qué barrios recomienda en Sevilla?' && sevillaQuestion.ref.includes('p. 115') && sevillaQuestion.ref.includes('pista 27'), 'Seville question must use plural wording and cite both its page and audio evidence');
+const unit9Questions = bookActivities.stages['A1.3'].quiz.u9;
+check(unit9Questions.slice(0, 4).every(question => question.ref === 'p. 132'), 'Saber/poder quiz questions must point to the source exercise on page 132');
+check(unit9Questions[5].ref === 'p. 135' && unit9Questions[6].ref === 'p. 135' && unit9Questions[12].ref === 'p. 131' && unit9Questions[13].ref === 'p. 134' && unit9Questions[14].ref === 'p. 135' && unit9Questions[15].ref === 'Pista 32', 'A1.3 unit 9 references must point to the page/audio that actually supports each item');
+for (const [stageId, stage] of Object.entries(bookActivities.stages || {})) {
+  const trackFiles = new Set((stage.listen?.tracks || []).map(track => track.file));
+  for (const [unitId, questions] of Object.entries(stage.quiz || {})) for (const [index, question] of questions.entries()) {
+    check(question.opts?.length === 4, `${stageId}/${unitId}/${index + 1}: question must have four options`);
+    check(Number.isInteger(question.a) && question.a >= 0 && question.a < question.opts.length, `${stageId}/${unitId}/${index + 1}: answer key must point to an existing option`);
+    check(new Set(question.opts).size === question.opts.length, `${stageId}/${unitId}/${index + 1}: options must be unique`);
+    check(Boolean(question.q?.trim() && question.ex?.trim() && question.ref?.trim()), `${stageId}/${unitId}/${index + 1}: question, explanation, and source reference are required`);
+  }
+  for (const [index, question] of (stage.listen?.bank || []).entries()) {
+    check(question.opts?.length === 4 && Number.isInteger(question.a) && question.a >= 0 && question.a < question.opts.length, `${stageId}/listen/${index + 1}: listening answer key must be valid`);
+    check(trackFiles.has(question.file), `${stageId}/listen/${index + 1}: listening question must point to a real track`);
+    check(Boolean(question.q?.trim() && question.ex?.trim() && question.ref?.trim()), `${stageId}/listen/${index + 1}: listening question, explanation, and source reference are required`);
+  }
+}
+const repeatedQuiz = { prompt: '¿El desierto de Atacama está en…?', correct: 'Chile', listening: false };
+const repeatedAudio = { prompt: 'El desierto de Atacama está en…', correct: 'Chile', listening: true, audio: '/materials/atacama.mp3' };
+const uniqueRepeat = uniqueQuestionPool([repeatedQuiz, repeatedAudio]);
+check(uniqueRepeat.length === 1 && uniqueRepeat[0].listening && uniqueRepeat[0].audio, 'Exact repeated prompts must collapse to the audio-backed source version');
+check(drawUniqueQuestions([repeatedQuiz, repeatedAudio], 2, () => 0).length === 1, 'A quiz or exam attempt must never draw the same prompt/answer twice');
+check(appSource.includes('function drawQuestions(pool, amount) { return drawUniqueQuestions(pool, amount); }') && appSource.includes('تقدر ترجع لأي سؤال من الخريطة، وإجابتك محفوظة تلقائيًا.'), 'Assessment attempts must deduplicate repeated source questions and keep the question-map instructions accurate');
+for (const [stageId, unitIds] of [['A1.1', ['u0']], ['A1.3', ['u8', 'u9']]]) {
+  const readerSource = await readFile(path.join(root, `public/materials/readers/${stageId}/tabs_data.js`), 'utf8');
+  const readerMatch = readerSource.match(/^var XD = (.*);\s*$/s);
+  check(Boolean(readerMatch), `${stageId}: synchronized reader question data must remain parseable`);
+  const readerData = JSON.parse(readerMatch[1]);
+  for (const unitId of unitIds) check(JSON.stringify(readerData.quiz?.[unitId]) === JSON.stringify(bookActivities.stages[stageId].quiz[unitId]), `${stageId}/${unitId}: reader copy must match the corrected exam source`);
+}
 const fallbackActivitySource = appSource.slice(appSource.indexOf('function OriginalBookActivityFlow('), appSource.indexOf('function GrammarPage('));
 check(fallbackActivitySource.includes('لن نعرض صفحات الكتاب هنا') && fallbackActivitySource.includes('assessment-alternatives') && !fallbackActivitySource.includes('<iframe') && !fallbackActivitySource.includes('reader.src'), 'Stages without a verified digital bank must show an honest designed state with routes to other tools, not book pages or invented questions');
 const spanishQuestionFields = [];
@@ -182,8 +220,14 @@ check(directionStyles.includes('.book-audio-controls>button.player-play-button{w
 const listeningStationSource = appSource.slice(appSource.indexOf('function OriginalListeningStation('), appSource.indexOf('function BookLessonMaterials('));
 check(listeningStationSource.includes('<BookAudioPlayer') && listeningStationSource.includes('<NativeListeningExercises') && !listeningStationSource.includes('book-page-preview') && !listeningStationSource.includes('.pages'), 'Listening station must offer original audio and exercises without embedding textbook pages');
 check(!listeningSource.includes('BookLessonMaterials') && !listeningSource.includes('book-page-preview') && !listeningSource.includes('listening-hero-tags'), 'Listening page must stay independent of book scans and avoid the removed decorative tag chips');
-check(appSource.includes('onClick={() => restart(lessonId, modelKey, false)}'), 'A completed exam must offer a new attempt from the pre-exam setup instead of starting immediately');
-check(appSource.includes('function ExamStartPanel(') && appSource.includes('const [started, setStarted] = useState(!exam)') && appSource.includes('onStart={() => restart(lessonId, modelKey, true)}') && appSource.includes('!exam || !started'), 'Exam must show model, time, question count, and rules before an explicit start; its timer must not run in setup');
+check(appSource.includes('onClick={() => restart(lessonId, modelKey, false, questionMode)}'), 'A completed attempt must offer a new attempt while preserving its selected quiz mode');
+check(appSource.includes('function ExamStartPanel(') && appSource.includes('const [started, setStarted] = useState(false)') && appSource.includes('onStart={() => restart(lessonId, modelKey, true)}') && appSource.includes('exam && !started && !finished'), 'Exam must show model, time, question count, and rules before an explicit start; its timer must not run in setup');
+check(appSource.includes('exam-model-grid') && appSource.includes('role="radiogroup" aria-label="اختيار نموذج الامتحان"') && appSource.includes('اختبارات المرحلة') && appSource.includes('اختبارات الوحدات') && appSource.includes('onSelectModel={setModelKey}'), 'Exam setup must present accessible, selectable original full-stage and unit exam cards');
+check(appSource.includes('function ExamQuestionMap(') && appSource.includes('exam-question-number-grid') && appSource.includes('exam-question-map-legend') && appSource.includes('onGoTo={jumpToExamQuestion}') && appSource.includes('responses[questionIndex] === question.correct'), 'Exam must provide a colored, navigable question map and calculate score from the latest saved answers');
+check(appSource.includes('{!exam && item.listening && item.audio && !audioPlayed && <small className="flow-audio-hint">') && appSource.includes('اسمع التسجيل كاملًا قبل ما تجاوب.'), 'The full-audio instruction must remain in practice but stay hidden during exams');
+check(appSource.includes('function QuizLaunchPanel(') && appSource.includes('function nativeQuestionCountsForLesson(') && appSource.includes('const [questions, setQuestions] = useState([])') && appSource.includes("!exam && !started && !finished ? <QuizLaunchPanel"), 'Quiz must show an animated source-backed unit and test picker before drawing or displaying questions');
+check(appSource.includes('quiz-unit-list') && appSource.includes('quizCount') && appSource.includes('listeningCount') && appSource.includes("onStart(unit.lesson.id, 'quiz')") && appSource.includes("onStart(unit.lesson.id, 'listening')") && appSource.includes('سؤال موثّق من الكتاب'), 'Quiz catalog must offer separate exercise and listening banks with counts derived from original sources');
+check(appSource.includes('quiz-exit-button') && appSource.includes('role="alertdialog"') && appSource.includes('ألغِ الكويز وارجع للاختبارات') && appSource.includes('ألغِ الامتحان وارجع للإعدادات') && appSource.includes('function returnToAssessmentSetup()'), 'Active quizzes and exams must offer a safe cancel/back action to their matching setup without keeping the attempt active');
 check(appSource.includes('answer !== null && !exam') && appSource.includes("exam-selected") && appSource.includes('exam-review-list') && appSource.includes('تخطَّ السؤال'), 'Exam must hide immediate answer feedback, support unanswered questions, and provide a post-submission review');
 check(appSource.includes('game-answer-copy') && directionStyles.includes('.game-answer-grid button>.game-answer-copy{width:auto;height:auto;min-width:0;min-height:0;display:block;flex:1'), 'Mixed Arabic/Spanish game answers must wrap as one coherent answer instead of splitting into flex fragments');
 check(appSource.includes('function textDirectionFromContent(') && appSource.includes('role="listbox"') && appSource.includes('role="option"') && appSource.includes('handleOptionKeyDown(event, index)') && appSource.includes('dir={optionDirection}') && (appSource.match(/<select(?:\s|>)/gu) || []).length === 0, 'Every app dropdown must use the styled, keyboard-accessible bilingual picker instead of browser-native option menus');

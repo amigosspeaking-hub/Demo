@@ -519,7 +519,7 @@
             "a": 0,
             "tag": "Vocabulario",
             "ref": "p. 11",
-            "ex": "[[Zaragoza]] مدينة إسبانية، وبتتبدأ بحرف ceta."
+            "ex": "[[Zaragoza]] مدينة في [[España]]؛ المعلومة المطلوبة هنا هي بلد المدينة."
           },
           {
             "type": "mcq",
@@ -569,17 +569,17 @@
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "«Chau» en el audio es una palabra de…",
+            "q": "«Chau» es…",
             "opts": [
-              "Italia",
-              "España",
-              "Francia",
-              "Brasil"
+              "una despedida",
+              "un saludo",
+              "una pregunta",
+              "un número"
             ],
             "a": 0,
-            "tag": "Escucha",
+            "tag": "Funciones",
             "ref": "p. 11",
-            "ex": "[[Chau]] أصلها إيطالي وبتتقال للوداع."
+            "ex": "في الصفحة 11، [[Chau]] موجودة ضمن عبارات الوداع."
           },
           {
             "type": "mcq",
@@ -6280,7 +6280,7 @@
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "Para visitar Sevilla, recomiendan el barrio de…",
+            "q": "¿Qué barrios recomienda en Sevilla?",
             "opts": [
               "Santa Cruz, Triana y San Bartolomé",
               "solo el centro comercial",
@@ -6289,8 +6289,8 @@
             ],
             "a": 0,
             "tag": "Vocabulario",
-            "ref": "p. 115",
-            "ex": "التوصيات: [[Santa Cruz]] و[[Triana]] و[[San Bartolomé]] وفيه فلامنكو مجاني في La Carbonería."
+            "ref": "p. 115; pista 27",
+            "ex": "لزيارة المدينة يذكر [[Santa Cruz]]، وللمطاعم والبارات يوصي بـ [[Triana]] و[[San Bartolomé]] في التسجيل 27."
           },
           {
             "type": "mcq",
@@ -6372,47 +6372,47 @@
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "Nieves ___ bailar muy bien; te puede dar clases de salsa.",
+            "q": "«¿___ tocar el piano?» — «Sí, he estudiado piano y composición muchos años.»",
             "opts": [
-              "sabe",
-              "puede",
+              "sabes",
+              "puedes",
               "sé",
               "sabemos"
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 130",
-            "ex": "المهارة المتعلمة (رقص) مع [[saber]]: Nieves sabe bailar."
+            "ref": "p. 132",
+            "ex": "السؤال عن مهارة متعلَّمة؛ نص الكتاب يربط الدراسة بقدرة [[saber]]."
           },
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "«¿Hoy ___ ir a buscar a Andrés a la escuela? Yo estoy ocupada.»",
+            "q": "«¿___ tocar el piano?» — «No, ahora no, estoy cansada.»",
             "opts": [
               "puedes",
               "sabes",
-              "sé",
-              "puede"
+              "puedo",
+              "sabe"
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 130",
-            "ex": "احتمالية / إمكانية ظرفية مع [[poder]] بصيغة tú: puedes."
+            "ref": "p. 132",
+            "ex": "المتحدثة تعرف المهارة، لكن ظرفها الآن يمنعها؛ لذلك [[puedes]]."
           },
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "Sandra ___ tocar el piano: ha estudiado años en el conservatorio.",
+            "q": "«¿No ___ conducir?» — «No, es que no tengo mis gafas aquí.»",
             "opts": [
-              "sabe",
+              "puedes",
+              "sabes",
               "puede",
-              "saben",
-              "puedo"
+              "sé"
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 130",
-            "ex": "العزف مهارة متعلمة: [[sabe tocar el piano]]."
+            "ref": "p. 132",
+            "ex": "غياب النظارة مانع ظرفي، لا نقص في المهارة؛ لذلك [[puedes]]."
           },
           {
             "type": "mcq",
@@ -6426,8 +6426,8 @@
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 130",
-            "ex": "Yo de saber = [[sé]] (شاذة): No sé tocar ningún instrumento."
+            "ref": "p. 132",
+            "ex": "La primera persona de [[saber]] es [[sé]]: No sé tocar ningún instrumento."
           },
           {
             "type": "mcq",
@@ -6456,23 +6456,23 @@
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 131",
+            "ref": "p. 135",
             "ex": "من الشواذ: escribir → [[escrito]]."
           },
           {
             "type": "mcq",
             "t": "mcq",
-            "q": "«He ___ un diario.» (escribir)",
+            "q": "«He ___ por todo el mundo.» (viajar)",
             "opts": [
-              "escrito",
-              "escribido",
-              "escrito ayer siempre",
-              "escribo"
+              "viajado",
+              "viajido",
+              "viajando",
+              "viajó"
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 136",
-            "ex": "مع haber بنستخدم الـ participio: [[He escrito un diario]]."
+            "ref": "p. 135",
+            "ex": "نموذج الصفحة 135 هو [[He viajado por todo el mundo]]: مع haber نستخدم participio."
           },
           {
             "type": "mcq",
@@ -6561,7 +6561,7 @@
             ],
             "a": 0,
             "tag": "Vocabulario",
-            "ref": "p. 133",
+            "ref": "p. 131",
             "ex": "Despistado/a يعني سرحان وبينسى: [[Olvida cosas a menudo]]."
           },
           {
@@ -6576,7 +6576,7 @@
             ],
             "a": 0,
             "tag": "Vocabulario",
-            "ref": "p. 133",
+            "ref": "p. 134",
             "ex": "Puntual: [[Nunca llega tarde]] — بييجي في معاده دايمًا."
           },
           {
@@ -6591,7 +6591,7 @@
             ],
             "a": 0,
             "tag": "Gramática",
-            "ref": "p. 134",
+            "ref": "p. 135",
             "ex": "عدد المرات: [[una vez]] مرة واحدة، varias/muchas veces كذا مرة، nunca ولا مرة."
           },
           {
@@ -6606,7 +6606,7 @@
             ],
             "a": 0,
             "tag": "Vocabulario",
-            "ref": "p. 132",
+            "ref": "Pista 32",
             "ex": "الـ g قبل a/o/u (وكمان gue/gui) نطقها خفيف /g/، وقبل e/i بتتقل لـ /j/ زي José و Argentina."
           }
         ]

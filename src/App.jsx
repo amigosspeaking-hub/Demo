@@ -12,6 +12,7 @@ import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStu
 import { courseBookMaterials } from './data/courseMaterials.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
+import { drawUniqueQuestions } from './data/examQuestions.js';
 import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUtils.js';
 import './components/direct-reader.css';
 import {
@@ -646,7 +647,7 @@ function shuffled(items) {
   for (let index = copy.length - 1; index > 0; index -= 1) { const swap = Math.floor(Math.random() * (index + 1)); [copy[index], copy[swap]] = [copy[swap], copy[index]]; }
   return copy;
 }
-function drawQuestions(pool, amount) { return shuffled(pool).slice(0, Math.min(amount, pool.length)); }
+function drawQuestions(pool, amount) { return drawUniqueQuestions(pool, amount); }
 function textDirectionFromContent(text = '') {
   for (const character of String(text)) {
     if (/\p{Script=Arabic}/u.test(character)) return 'rtl';
@@ -1283,52 +1284,164 @@ function nativeQuestionsForLesson(lessonId) {
     };
   });
 }
-function ExamStartPanel({ stage, model, questionCount, availableCount, onStart }) {
+function nativeQuestionCountsForLesson(lessonId) {
+  const stageId = courseForLesson(lessonId);
+  const original = bookActivities.stages?.[stageId];
+  const unit = nativeBookUnitForLesson(lessonId);
+  if (!original || !unit) return { quizCount: 0, listeningCount: 0, total: 0 };
+  const quizCount = original.quiz?.[unit]?.length || 0;
+  const listeningCount = (original.listen?.bank || []).filter(item => item.tunit === unit).length;
+  return { quizCount, listeningCount, total: quizCount + listeningCount };
+}
+function QuizLaunchPanel({ stage, units, totalQuestions, selectedLessonId, onStart }) {
+  const roundSize = Math.min(8, totalQuestions);
+  return <section className="quiz-launch" aria-labelledby="quiz-launch-title">
+    <div className="quiz-launch-hero">
+      <div className="quiz-launch-orbit" aria-hidden="true"><CircleHelp size={31}/><i/><b/></div>
+      <div className="quiz-launch-hero-copy">
+        <span className="eyebrow"><BookOpen size={15}/> مكتبة الكويزات الموثّقة · <bdi lang="es" dir="ltr">{stage}</bdi></span>
+        <h3 id="quiz-launch-title">اختار كويزك</h3>
+        <p>كل اختيار هنا مبني على أسئلة الكتاب الأصلية المتاحة. ابدأ بكويز شامل أو اختار وحدة بعينها.</p>
+      </div>
+      <div className="quiz-launch-stats" aria-label={`${units.length} وحدات و${totalQuestions} سؤال متاح`}>
+        <span><b>{units.length}</b><small>وحدات</small></span>
+        <i/>
+        <span><b>{totalQuestions}</b><small>سؤال متاح</small></span>
+      </div>
+    </div>
+    <article className="quiz-all-card">
+      <span className="quiz-choice-icon all"><ListChecks size={23}/></span>
+      <div className="quiz-choice-copy">
+        <span className="quiz-choice-kicker">كويز شامل</span>
+        <h4>كل وحدات <bdi lang="es" dir="ltr">{stage}</bdi></h4>
+        <p>مجموعة متنوعة من أسئلة الوحدات المتاحة، بترتيب عشوائي.</p>
+        <span className="quiz-source-count"><CheckCircle2 size={14}/> {totalQuestions} سؤال موثّق من الكتاب</span>
+      </div>
+      <div className="quiz-round-size"><b>{roundSize}</b><span>أسئلة<br/>في الجولة</span></div>
+      <button type="button" className="quiz-launch-action primary-button" onClick={() => onStart('all', 'all')} disabled={!totalQuestions}><Play size={16} fill="currentColor"/> ابدأ الكويز الشامل</button>
+    </article>
+    <div className="quiz-units-heading"><div><span className="eyebrow">حسب الوحدات</span><h4>اختار وحدة وابدأ منها</h4></div><span>{units.length} وحدات</span></div>
+    <div className="quiz-unit-list">
+      {units.map((unit, index) => <article className={`quiz-unit-card ${selectedLessonId === unit.lesson.id ? 'is-focused' : ''}`} key={unit.lesson.id} style={{ '--quiz-card-index': index }}>
+        <span className="quiz-unit-index">{String(index + 1).padStart(2, '0')}</span>
+        <div className="quiz-unit-copy">
+          <span className="quiz-unit-label">{unit.unitArabic}</span>
+          <h4 lang="es" dir="ltr">{unit.unitSpanish}</h4>
+          <p>{unit.lesson.objective}</p>
+          <div className="quiz-unit-tests" aria-label={`الاختبارات المتاحة في ${unit.unitSpanish}`}>
+            <button type="button" className="quiz-unit-action" onClick={() => onStart(unit.lesson.id, 'quiz')} disabled={!unit.quizCount}>
+              <span><CircleHelp size={15}/><b>تمارين الوحدة</b></span><small>{unit.quizCount} سؤال</small><Play size={14} fill="currentColor"/>
+            </button>
+            <button type="button" className="quiz-unit-action listening" onClick={() => onStart(unit.lesson.id, 'listening')} disabled={!unit.listeningCount}>
+              <span><Headphones size={15}/><b>اختبار الاستماع</b></span><small>{unit.listeningCount} سؤال</small><Play size={14} fill="currentColor"/>
+            </button>
+          </div>
+        </div>
+      </article>)}
+    </div>
+  </section>;
+}
+function ExamStartPanel({ stage, models, model, modelKey, questionCount, availableCount, onSelectModel, onStart }) {
   const questionSummary = questionCount === model?.n
     ? `${questionCount} سؤال`
     : `${questionCount} سؤال متاح من أصل ${model?.n || questionCount}`;
+  const renderModelCard = item => {
+    const selected = item.k === modelKey;
+    return <button type="button" role="radio" aria-checked={selected} className={`exam-model-card ${selected ? 'selected' : ''}`} key={item.k} onClick={() => onSelectModel(item.k)}>
+      <span className="exam-model-type">{item.unit ? <BookOpen size={15}/> : <Award size={15}/>} {item.unit ? 'امتحان وحدة' : 'امتحان المرحلة'}</span>
+      <bdi className="exam-model-name" lang="es" dir="ltr">{item.ar}</bdi>
+      <span className="exam-model-unit" lang="es" dir="ltr">{item.es}</span>
+      <small lang="es" dir="ltr">{item.note}</small>
+      <span className="exam-model-meta"><b>{item.n} سؤال</b><i/>{item.minutes} دقيقة</span>
+      {selected && <CheckCircle2 className="exam-model-check" size={19}/>}
+    </button>;
+  };
+  const stageModels = models.filter(item => !item.unit);
+  const unitModels = models.filter(item => item.unit);
   return <section className="exam-start-panel" aria-labelledby="exam-start-title">
-    <span className="eyebrow"><Award size={16}/> تهيئة الامتحان · {stage}</span>
-    <h3 id="exam-start-title">راجع الإعدادات قبل ما تبدأ</h3>
-    <p>اختار نموذج الكتاب المناسب. مش هيبدأ عرض الأسئلة ولا المؤقّت قبل ضغط زر البداية.</p>
-    <div className="exam-start-facts">
-      <div><span>النموذج</span><b><bdi lang="es" dir="ltr">{model?.ar || 'امتحان المستوى'}</bdi></b><small lang="es" dir="ltr">{model?.es || ''}</small></div>
-      <div><span>عدد الأسئلة</span><b>{questionSummary}</b><small>{availableCount} سؤال موثّق في بنك المرحلة</small></div>
-      <div><span>الوقت</span><b>{model?.minutes || 60} دقيقة</b><small>يبدأ بعد الضغط على زر البداية</small></div>
+    <div className="exam-start-heading"><span className="exam-start-art"><Award size={25}/><i/></span><div><span className="eyebrow">مركز الامتحانات · {stage}</span><h3 id="exam-start-title">اختار نموذجك واستعد</h3><p>اختار اختبارًا شاملًا للمرحلة أو امتحانًا لوحدة محددة. الأسئلة والوقت مطابقان للنموذج الأصلي، والمؤقّت لا يبدأ إلا بعد التأكيد.</p></div></div>
+    <div className="exam-model-groups" role="radiogroup" aria-label="اختيار نموذج الامتحان">
+      {!!stageModels.length && <section className="exam-model-group"><div className="exam-model-group-heading"><span>اختبارات المرحلة</span><small>مراجعة شاملة ومتنوعة</small></div><div className="exam-model-grid stage">{stageModels.map(renderModelCard)}</div></section>}
+      {!!unitModels.length && <section className="exam-model-group"><div className="exam-model-group-heading"><span>اختبارات الوحدات</span><small>تدريب مركز على وحدة واحدة</small></div><div className="exam-model-grid units">{unitModels.map(renderModelCard)}</div></section>}
     </div>
-    <div className="exam-start-rules"><b>نظام الامتحان</b><ul><li>جاوب أو تخطَّ السؤال؛ كل سؤال عليه درجة واحدة.</li><li>بعد الانتقال للسؤال التالي مش هتقدر ترجع للسابق.</li><li>لو الوقت خلص، النتيجة هتتحسب من الإجابات اللي سجلتها.</li></ul></div>
-    <button type="button" className="primary-button exam-start-button" onClick={onStart} disabled={!questionCount}><Play size={17} fill="currentColor"/>{questionCount ? 'ابدأ الامتحان' : 'مفيش أسئلة موثّقة متاحة'}</button>
+    <div className="exam-selected-summary"><div className="exam-selected-icon"><CheckCircle2 size={20}/></div><div className="exam-selected-copy"><small>الاختيار الحالي</small><bdi lang="es" dir="ltr">{model?.ar || 'امتحان المستوى'}</bdi><span lang="es" dir="ltr">{model?.es || ''}</span></div><div className="exam-selected-stats"><span><b>{questionSummary}</b><small>{availableCount} سؤال موثّق في بنك هذا النطاق</small></span><i/><span><b>{model?.minutes || 60} دقيقة</b><small>المؤقّت يبدأ بعد البدء</small></span></div></div>
+    <div className="exam-start-rules"><div className="exam-rules-heading"><ListChecks size={18}/><b>قبل ما تبدأ</b></div><div className="exam-rule-list"><div><span>١</span><p>جاوب أو تخطَّ السؤال؛ كل سؤال عليه درجة واحدة.</p></div><div><span>٢</span><p>تقدر ترجع لأي سؤال من الخريطة، وإجابتك محفوظة تلقائيًا.</p></div><div><span>٣</span><p>لو الوقت خلص، النتيجة هتتحسب من إجاباتك المسجلة.</p></div></div></div>
+    <button type="button" className="primary-button exam-start-button" onClick={onStart} disabled={!questionCount}><Play size={17} fill="currentColor"/>{questionCount ? 'ابدأ الامتحان' : 'مفيش أسئلة موثّقة متاحة'}<span>{model?.minutes || 60} دقيقة</span></button>
   </section>;
 }
+function ExamQuestionMap({ questions, responses, currentIndex, answeredCount, onGoTo }) {
+  const [open, setOpen] = useState(false);
+  const completion = questions.length ? Math.round(answeredCount / questions.length * 100) : 0;
+  return <div className="exam-question-map-wrap">
+    <button type="button" className="exam-question-map-open" aria-expanded={open} aria-controls="exam-question-map-dialog" onClick={() => setOpen(true)}>
+      <span className="exam-question-map-open-icon"><ListChecks size={19}/></span><span className="exam-question-map-open-copy"><b>خريطة الأسئلة</b><small>أجبت عن {answeredCount} من {questions.length} سؤال</small></span><span className="exam-question-map-percent">{completion}٪</span><ChevronDown size={17}/>
+    </button>
+    {open && <div className="exam-question-map-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="exam-question-map-dialog" id="exam-question-map-dialog" role="dialog" aria-modal="true" aria-labelledby="exam-question-map-title">
+        <header className="exam-question-map-header"><div><span className="eyebrow"><ListChecks size={15}/> متابعة التقدم</span><h3 id="exam-question-map-title">خريطة أسئلة الامتحان</h3><p>اضغط على رقم السؤال للانتقال إليه. إجابتك الحالية محفوظة تلقائيًا.</p></div><button type="button" className="exam-question-map-close" onClick={() => setOpen(false)} aria-label="إغلاق خريطة الأسئلة"><X size={20}/></button></header>
+        <div className="exam-question-map-summary"><span><b>{answeredCount}</b> تمت الإجابة</span><i/><span><b>{questions.length - answeredCount}</b> متبقي</span><div className="exam-question-map-progress"><i style={{ width: `${completion}%` }}/></div></div>
+        <div className="exam-question-number-grid" dir="ltr" aria-label="أرقام أسئلة الامتحان">
+          {questions.map((question, questionIndex) => {
+            const answered = responses[questionIndex] !== null && responses[questionIndex] !== undefined;
+            const current = questionIndex === currentIndex;
+            return <button type="button" key={question.id || questionIndex} className={`exam-question-number ${answered ? 'answered' : 'unanswered'} ${current ? 'current' : ''}`} aria-current={current ? 'step' : undefined} aria-label={`السؤال ${questionIndex + 1}: ${answered ? 'تمت الإجابة' : 'لم تتم الإجابة'}${current ? '، السؤال الحالي' : ''}`} onClick={() => { onGoTo(questionIndex); setOpen(false); }}>
+              <b>{questionIndex + 1}</b>{answered && <Check size={12}/>}
+            </button>;
+          })}
+        </div>
+        <div className="exam-question-map-legend"><span><i className="answered"/> تمت الإجابة</span><span><i className="unanswered"/> بدون إجابة</span><span><i className="current"/> السؤال الحالي</span></div>
+        <footer className="exam-question-map-footer"><small>{answeredCount === questions.length ? 'أجبت عن كل الأسئلة.' : `لسه عندك ${questions.length - answeredCount} سؤال من غير إجابة.`}</small><button type="button" className="primary-button" onClick={() => setOpen(false)}>متابعة الامتحان</button></footer>
+      </section>
+    </div>}
+  </div>;
+}
 function NativeA1LearningFlow({ stage, exam = false, onFinish, focusLessonId }) {
-  const lessons = currentLessons(stage);
+  const lessons = useMemo(() => currentLessons(stage), [stage]);
+  const quizUnits = useMemo(() => lessons.map(lesson => {
+    const unitKey = nativeBookUnitForLesson(lesson.id);
+    const sourceUnit = bookActivities.stages?.[stage]?.units?.find(item => item.k === unitKey);
+    return {
+      lesson,
+      unitArabic: sourceUnit?.ar || unitKey || 'وحدة',
+      unitSpanish: sourceUnit?.es || lesson.heading.replace(/^A[12](?:\.\d)? · /, ''),
+      ...nativeQuestionCountsForLesson(lesson.id),
+    };
+  }), [lessons, stage]);
+  const totalAvailableQuestions = quizUnits.reduce((sum, unit) => sum + unit.total, 0);
   const courseSource = bookActivities.stages?.[stage];
   const models = exam ? (courseSource?.exams?.models || []) : [];
   const focusUnit = nativeBookUnitForLesson(focusLessonId);
   const initialModel = models.find(item => item.unit === focusUnit) || models[0];
   const [lessonId, setLessonId] = useState(focusLessonId || 'all');
+  const [questionMode, setQuestionMode] = useState('all');
   const [modelKey, setModelKey] = useState(initialModel?.k || 'A');
   const model = models.find(item => item.k === modelKey) || models[0];
-  const [started, setStarted] = useState(!exam);
+  const [started, setStarted] = useState(false);
   useEffect(() => { setLessonId(focusLessonId || 'all'); setModelKey((models.find(item => item.unit === nativeBookUnitForLesson(focusLessonId)) || models[0])?.k || 'A'); }, [stage, focusLessonId]);
   const modelUnitLesson = exam && model?.unit ? `A1-${Number(model.unit.slice(1))}` : null;
   const effectiveLessonId = exam ? (modelUnitLesson || 'all') : lessonId;
-  const pool = useMemo(() => effectiveLessonId === 'all'
-    ? lessons.flatMap(lesson => nativeQuestionsForLesson(lesson.id))
-    : nativeQuestionsForLesson(effectiveLessonId), [stage, effectiveLessonId]);
+  const pool = useMemo(() => {
+    const sourcePool = effectiveLessonId === 'all'
+      ? lessons.flatMap(lesson => nativeQuestionsForLesson(lesson.id))
+      : nativeQuestionsForLesson(effectiveLessonId);
+    if (exam || questionMode === 'all') return sourcePool;
+    return sourcePool.filter(question => questionMode === 'listening' ? question.listening : !question.listening);
+  }, [stage, effectiveLessonId, exam, questionMode]);
   const amount = exam ? Math.min(model?.n || 40, pool.length) : Math.min(8, pool.length);
-  const [questions, setQuestions] = useState(() => exam ? [] : drawQuestions(pool, amount));
+  const [questions, setQuestions] = useState([]);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState(null);
   const [responses, setResponses] = useState([]);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
   const [audioPlayed, setAudioPlayed] = useState(false);
+  const [confirmAssessmentExit, setConfirmAssessmentExit] = useState(false);
   const [seconds, setSeconds] = useState(exam ? (model?.minutes || 60) * 60 : 0);
   const finishReported = useRef(false);
   const item = questions[index];
   const choiceDeck = useMemo(() => buildChoiceDeck(questions), [questions]);
   const choices = choiceDeck[index] || [];
+  const examScore = exam ? questions.reduce((total, question, questionIndex) => total + (responses[questionIndex] === question.correct ? 1 : 0), 0) : score;
   useEffect(() => {
     if (!exam || !started || finished) return undefined;
     const timer = setInterval(() => setSeconds(value => Math.max(0, value - 1)), 1000);
@@ -1339,39 +1452,74 @@ function NativeA1LearningFlow({ stage, exam = false, onFinish, focusLessonId }) 
     const nextResponses = [...responses];
     nextResponses[index] = answer;
     setResponses(nextResponses);
-    if (answer !== null && answer === item?.correct) setScore(value => value + 1);
     setFinished(true);
   }, [exam, started, finished, seconds, answer, index, item]);
   useEffect(() => {
     if (!finished || finishReported.current) return;
     finishReported.current = true;
-    if (questions.length) onFinish(Math.round(score / questions.length * (exam ? 40 : 15)));
-  }, [finished]);
-  function restart(nextLessonId = lessonId, nextModelKey = modelKey, begin = true) {
+    if (questions.length) onFinish(Math.round(examScore / questions.length * (exam ? 40 : 15)));
+  }, [finished, examScore, questions.length, exam, onFinish]);
+  function restart(nextLessonId = lessonId, nextModelKey = modelKey, begin = true, nextQuestionMode = questionMode) {
     const nextModel = models.find(item => item.k === nextModelKey) || models[0];
     const modelUnit = nextModel?.unit ? `A1-${Number(nextModel.unit.slice(1))}` : null;
     const targetLesson = exam ? (modelUnit || 'all') : nextLessonId;
-    const nextPool = targetLesson === 'all' ? lessons.flatMap(lesson => nativeQuestionsForLesson(lesson.id)) : nativeQuestionsForLesson(targetLesson);
+    const sourcePool = targetLesson === 'all' ? lessons.flatMap(lesson => nativeQuestionsForLesson(lesson.id)) : nativeQuestionsForLesson(targetLesson);
+    const nextPool = !exam && nextQuestionMode !== 'all'
+      ? sourcePool.filter(question => nextQuestionMode === 'listening' ? question.listening : !question.listening)
+      : sourcePool;
     const nextAmount = exam ? Math.min(nextModel?.n || 40, nextPool.length) : Math.min(8, nextPool.length);
     finishReported.current = false;
-    setQuestions(drawQuestions(nextPool, nextAmount)); setIndex(0); setAnswer(null); setResponses([]); setScore(0); setFinished(false); setAudioPlayed(false); setSeconds(exam ? (nextModel?.minutes || 60) * 60 : 0); setStarted(exam ? begin : true);
+    setConfirmAssessmentExit(false);
+    setQuestionMode(nextQuestionMode); setQuestions(drawQuestions(nextPool, nextAmount)); setIndex(0); setAnswer(null); setResponses([]); setScore(0); setFinished(false); setAudioPlayed(false); setSeconds(exam ? (nextModel?.minutes || 60) * 60 : 0); setStarted(exam ? begin : true);
+  }
+  function returnToAssessmentSetup() {
+    setConfirmAssessmentExit(false);
+    setStarted(false);
+    setFinished(false);
+    setQuestions([]);
+    setIndex(0);
+    setAnswer(null);
+    setResponses([]);
+    setScore(0);
+    setAudioPlayed(false);
+    setSeconds(0);
+    setQuestionMode('all');
+    finishReported.current = false;
+  }
+  function chooseAnswer(nextAnswer) {
+    if (!exam && answer !== null) return;
+    setAnswer(nextAnswer);
+    if (exam) setResponses(previous => { const nextResponses = [...previous]; nextResponses[index] = nextAnswer; return nextResponses; });
+  }
+  function jumpToExamQuestion(nextIndex) {
+    if (!exam || nextIndex < 0 || nextIndex >= questions.length) return;
+    const nextResponses = [...responses];
+    nextResponses[index] = answer;
+    setResponses(nextResponses);
+    setIndex(nextIndex);
+    setAnswer(nextResponses[nextIndex] ?? null);
+    setAudioPlayed(false);
   }
   function next() {
     if (!exam && answer === null) return;
     const nextResponses = [...responses]; nextResponses[index] = answer; setResponses(nextResponses);
-    const total = score + (answer === item?.correct ? 1 : 0); setScore(total);
+    if (!exam) setScore(score + (answer === item?.correct ? 1 : 0));
     if (index + 1 === questions.length) { setFinished(true); return; }
-    setIndex(value => value + 1); setAnswer(null); setAudioPlayed(false);
+    const nextIndex = index + 1;
+    setIndex(nextIndex); setAnswer(exam ? nextResponses[nextIndex] ?? null : null); setAudioPlayed(false);
   }
-  const percentage = questions.length ? Math.round(score / questions.length * 100) : 0;
+  const percentage = questions.length ? Math.round(examScore / questions.length * 100) : 0;
   const answeredCount = responses.filter(response => response !== null && response !== undefined).length;
   const unansweredCount = Math.max(0, questions.length - answeredCount);
   const elapsedSeconds = exam ? Math.max(0, (model?.minutes || 60) * 60 - seconds) : 0;
   return <div className="learning-flow">
     <section className="course-page-intro"><span className="eyebrow">{exam ? <Award size={15}/> : <CircleHelp size={15}/>} {exam ? 'اختبار من ملف الكتاب' : 'تدريب من ملف الكتاب'}</span><h2>{exam ? `امتحان ${stage}` : `Quiz · ${stage}`}</h2><p>{exam ? started ? `النموذج: ${model?.ar || 'مراجعة المرحلة'} · الامتحان شغّال دلوقتي.` : 'اختار نموذج الامتحان واستعد؛ المؤقّت مش هيبدأ غير لما تضغط «ابدأ الامتحان».' : 'الأسئلة مأخوذة من بنك التمارين وأسئلة الاستماع الأصلية للكتاب، بدون أمثلة مُضافة من مكتبة الدروس.'}</p>
-      {!finished && (!exam || !started) && <div className="native-learning-selectors">{!exam && <div className="course-select"><span>نطاق الأسئلة</span><BidiSelect value={lessonId} onChange={event => { const nextId = event.target.value; setLessonId(nextId); restart(nextId); }} options={[{ value: 'all', label: `كل وحدات ${stage}` }, ...lessons.map(lesson => ({ value: lesson.id, label: lesson.heading }))]} ariaLabel="نطاق الأسئلة"/></div>}{exam && models.length > 0 && <div className="course-select"><span>نموذج الامتحان من الكتاب</span><BidiSelect value={modelKey} onChange={event => setModelKey(event.target.value)} options={models.map(item => ({ value: item.k, label: `${item.ar} · ${item.n} سؤال` }))} ariaLabel="نموذج الامتحان من الكتاب"/></div>}</div>}
+
     </section>
-    {exam && !started && !finished ? <ExamStartPanel stage={stage} model={model} questionCount={amount} availableCount={pool.length} onStart={() => restart(lessonId, modelKey, true)}/> : finished ? <section className="flow-result"><div className="result-medal">{percentage >= 70 ? '🏆' : '📘'}</div><span className="eyebrow">{exam ? 'نتيجة الامتحان' : 'نتيجة التدريب'}</span><h3>{score} / {questions.length} إجابات صحيحة</h3>{exam && <div className="exam-result-grid"><div><b>{percentage}٪</b><span>نسبة الصح</span></div><div><b>{answeredCount}</b><span>اتجاوب</span></div><div><b>{unansweredCount}</b><span>من غير إجابة</span></div><div><b>{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')}</b><span>الوقت المستخدم</span></div></div>}<p>{percentage >= 70 ? 'ممتاز! دي إجابتك على أسئلة الكتاب الأصلية.' : 'راجع المحاضرة والتسجيل المرتبط بالسؤال، وبعدها جرّب تاني.'}</p><div className="result-progress"><i style={{ width: `${percentage}%` }} /></div>{exam && <details className="exam-review"><summary>مراجعة الإجابات بعد التسليم</summary><div className="exam-review-list">{questions.map((reviewItem, reviewIndex) => { const submitted = responses[reviewIndex]; const isCorrect = submitted === reviewItem.correct; return <article key={`${reviewItem.prompt}-${reviewIndex}`} className={submitted == null ? 'unanswered' : isCorrect ? 'review-correct' : 'review-wrong'}><div><b>سؤال {reviewIndex + 1}</b><span>{submitted == null ? 'من غير إجابة' : isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}</span></div><p><BidiText>{reviewItem.prompt}</BidiText></p><p><span>إجابتك: </span><BidiText>{submitted ?? 'لم تجب'}</BidiText></p><p><span>الإجابة الصحيحة: </span><BidiText>{reviewItem.correct}</BidiText></p>{reviewItem.explanation && <small><ListeningExplanation text={reviewItem.explanation}/></small>}</article>; })}</div></details>}<button className="primary-button" onClick={() => restart(lessonId, modelKey, false)}><RotateCcw size={16}/>{exam ? 'محاولة جديدة' : 'ابدأ محاولة جديدة'}</button></section> : item ? <section className="flow-question-card"><div className="flow-stats"><span>{exam && <><Timer size={15}/> {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')} · </>}<Target size={15}/> سؤال {index + 1} من {questions.length}</span>{!exam && <span><CheckCircle2 size={15}/> النتيجة {score}</span>}</div><div className="flow-progress"><i style={{ width: `${(index + 1) / questions.length * 100}%` }}/></div><small className="flow-source">{item.source}</small><h3 dir={isSpanishText(item.prompt) ? 'ltr' : 'rtl'} lang={isSpanishText(item.prompt) ? 'es' : 'ar'}><BidiText>{item.prompt}</BidiText></h3>{item.audio && <audio className="native-question-audio" controls preload="none" src={item.audio} onEnded={() => setAudioPlayed(true)} onError={() => setAudioPlayed(true)}>المتصفح لا يدعم تشغيل الصوت.</audio>}{item.listening && item.audio && !audioPlayed && <small className="flow-audio-hint">اسمع التسجيل كاملًا قبل ما تجاوب.</small>}<div className="flow-options">{choices.map((option, i) => <button key={`${item.prompt}-${option}`} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} disabled={answer !== null || (item.listening && item.audio && !audioPlayed)} onClick={() => answer === null && setAnswer(option)} className={exam ? answer === option ? 'exam-selected' : '' : `${answer === option ? (option === item.correct ? 'is-correct' : 'is-wrong') : ''} ${answer !== null && option === item.correct ? 'is-correct' : ''}`}><span>{['A','B','C','D'][i]}</span><BidiText>{option}</BidiText>{answer === option && (option === item.correct ? <Check size={17}/> : <X size={17}/>)}</button>)}</div>{answer !== null && !exam && <div className={`flow-feedback ${answer === item.correct ? 'good' : 'bad'}`}>{answer === item.correct ? 'إجابة صحيحة — عاش!' : <>الإجابة الصحيحة: <BidiText>{item.correct}</BidiText></>}{item.explanation && <small><ListeningExplanation text={item.explanation}/></small>}</div>}<button className="primary-button flow-next" disabled={!exam && answer === null} onClick={next}>{answer === null && exam ? index + 1 === questions.length ? 'سلّم الامتحان' : 'تخطَّ السؤال' : index + 1 === questions.length ? exam ? 'إنهاء الامتحان' : 'اعرض النتيجة' : 'السؤال التالي'} <ArrowLeft size={16}/></button></section> : <section className="empty-state">مافيش أسئلة أصلية متاحة للنطاق ده. افتح المحاضرة من خطة التعلّم عشان توصل لصفحاتها وأنشطتها الأصلية.</section>}
+    {started && confirmAssessmentExit && <div className="quiz-exit-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="assessment-exit-title" aria-describedby="assessment-exit-description">
+      <section className="quiz-exit-dialog"><span className="quiz-exit-icon"><X size={21}/></span><h3 id="assessment-exit-title">{exam ? 'توقف الامتحان؟' : 'توقف الكويز؟'}</h3><p id="assessment-exit-description">{exam ? 'لو رجعت دلوقتي هيتوقف المؤقّت وتُلغى المحاولة الحالية. تقدر ترجع للإعدادات وتبدأ من جديد.' : 'لو رجعت دلوقتي هتتلغي المحاولة الحالية، وتقدر تبدأ كويز تاني في أي وقت.'}</p><div><button type="button" className="quiz-exit-keep" onClick={() => setConfirmAssessmentExit(false)}>كمّل {exam ? 'الامتحان' : 'الكويز'}</button><button type="button" className="quiz-exit-confirm" onClick={returnToAssessmentSetup}>{exam ? 'ألغِ الامتحان وارجع للإعدادات' : 'ألغِ الكويز وارجع للاختبارات'}</button></div></section>
+    </div>}
+    {!exam && !started && !finished ? <QuizLaunchPanel stage={stage} units={quizUnits} totalQuestions={totalAvailableQuestions} selectedLessonId={lessonId} onStart={(nextLessonId, nextQuestionMode = 'all') => { setLessonId(nextLessonId); setQuestionMode(nextQuestionMode); restart(nextLessonId, modelKey, true, nextQuestionMode); }}/> : exam && !started && !finished ? <ExamStartPanel stage={stage} models={models} model={model} modelKey={modelKey} questionCount={amount} availableCount={pool.length} onSelectModel={setModelKey} onStart={() => restart(lessonId, modelKey, true)}/> : finished ? <section className="flow-result"><div className="result-medal">{percentage >= 70 ? '🏆' : '📘'}</div><span className="eyebrow">{exam ? 'نتيجة الامتحان' : 'نتيجة التدريب'}</span><h3>{examScore} / {questions.length} إجابات صحيحة</h3>{exam && <div className="exam-result-grid"><div><b>{percentage}٪</b><span>نسبة الصح</span></div><div><b>{answeredCount}</b><span>اتجاوب</span></div><div><b>{unansweredCount}</b><span>من غير إجابة</span></div><div><b>{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')}</b><span>الوقت المستخدم</span></div></div>}<p>{percentage >= 70 ? 'ممتاز! دي إجابتك على أسئلة الكتاب الأصلية.' : 'راجع المحاضرة والتسجيل المرتبط بالسؤال، وبعدها جرّب تاني.'}</p><div className="result-progress"><i style={{ width: `${percentage}%` }} /></div>{exam && <details className="exam-review"><summary>مراجعة الإجابات بعد التسليم</summary><div className="exam-review-list">{questions.map((reviewItem, reviewIndex) => { const submitted = responses[reviewIndex]; const isCorrect = submitted === reviewItem.correct; return <article key={`${reviewItem.prompt}-${reviewIndex}`} className={submitted == null ? 'unanswered' : isCorrect ? 'review-correct' : 'review-wrong'}><div><b>سؤال {reviewIndex + 1}</b><span>{submitted == null ? 'من غير إجابة' : isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}</span></div><p><BidiText>{reviewItem.prompt}</BidiText></p><p><span>إجابتك: </span><BidiText>{submitted ?? 'لم تجب'}</BidiText></p><p><span>الإجابة الصحيحة: </span><BidiText>{reviewItem.correct}</BidiText></p>{reviewItem.explanation && <small><ListeningExplanation text={reviewItem.explanation}/></small>}</article>; })}</div></details>}<div className="quiz-result-actions"><button className="primary-button" onClick={() => restart(lessonId, modelKey, false, questionMode)}><RotateCcw size={16}/>{exam ? 'محاولة جديدة' : 'ابدأ محاولة جديدة'}</button><button type="button" className="quiz-back-button" onClick={returnToAssessmentSetup}><ArrowRight size={16}/>{exam ? 'العودة لاختيار نموذج الامتحان' : 'العودة إلى الاختبارات'}</button></div></section> : item ? <section className={`flow-question-card ${exam ? 'exam-question-card' : ''}`}><button type="button" className="quiz-exit-button" onClick={() => setConfirmAssessmentExit(true)}><ArrowRight size={17}/>{exam ? 'إلغاء الامتحان والرجوع للإعدادات' : 'رجوع للكويزات'}</button><div className="flow-stats"><span>{exam && <><span className={`exam-timer ${seconds <= 300 ? 'urgent' : ''}`}><Timer size={15}/> {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span> · </>}<Target size={15}/> سؤال {index + 1} من {questions.length}</span>{exam ? <span><CheckCircle2 size={15}/> تمت الإجابة {answeredCount} من {questions.length}</span> : <span><CheckCircle2 size={15}/> النتيجة {score}</span>}</div><div className="flow-progress"><i style={{ width: `${(index + 1) / questions.length * 100}%` }}/></div><small className="flow-source">{item.source}</small><h3 dir={isSpanishText(item.prompt) ? 'ltr' : 'rtl'} lang={isSpanishText(item.prompt) ? 'es' : 'ar'}><BidiText>{item.prompt}</BidiText></h3>{item.audio && <audio className="native-question-audio" controls preload="none" src={item.audio} onEnded={() => setAudioPlayed(true)} onError={() => setAudioPlayed(true)}>المتصفح لا يدعم تشغيل الصوت.</audio>}{!exam && item.listening && item.audio && !audioPlayed && <small className="flow-audio-hint">اسمع التسجيل كاملًا قبل ما تجاوب.</small>}<div className="flow-options">{choices.map((option, i) => <button key={`${item.prompt}-${option}`} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} disabled={(!exam && answer !== null) || (item.listening && item.audio && !audioPlayed)} onClick={() => chooseAnswer(option)} className={exam ? answer === option ? 'exam-selected' : '' : `${answer === option ? (option === item.correct ? 'is-correct' : 'is-wrong') : ''} ${answer !== null && option === item.correct ? 'is-correct' : ''}`}><span>{['A','B','C','D'][i]}</span><BidiText>{option}</BidiText>{answer === option && (option === item.correct ? <Check size={17}/> : <X size={17}/>)}</button>)}</div>{exam && <ExamQuestionMap questions={questions} responses={responses} currentIndex={index} answeredCount={answeredCount} onGoTo={jumpToExamQuestion}/>}{answer !== null && !exam && <div className={`flow-feedback ${answer === item.correct ? 'good' : 'bad'}`}>{answer === item.correct ? 'إجابة صحيحة — عاش!' : <>الإجابة الصحيحة: <BidiText>{item.correct}</BidiText></>}{item.explanation && <small><ListeningExplanation text={item.explanation}/></small>}</div>}<button className="primary-button flow-next" disabled={!exam && answer === null} onClick={next}>{answer === null && exam ? index + 1 === questions.length ? 'سلّم الامتحان' : 'تخطَّ السؤال' : index + 1 === questions.length ? exam ? 'إنهاء الامتحان' : 'اعرض النتيجة' : 'السؤال التالي'} <ArrowLeft size={16}/></button></section> : <section className="empty-state">مافيش أسئلة أصلية متاحة للنطاق ده. افتح المحاضرة من خطة التعلّم عشان توصل لصفحاتها وأنشطتها الأصلية.</section>}
   </div>;
 }
 function LearningFlow({ stage, exam = false, onFinish, focusLessonId, onNavigate }) {
