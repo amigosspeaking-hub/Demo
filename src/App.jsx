@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { lessonLibrary } from './data/lessons.js';
 import bookActivities from './data/bookActivities.json';
 import { grammarGuides } from './data/grammar.js';
@@ -10,7 +11,7 @@ import { compareSpanishReading } from './data/speechPractice.js';
 import { buildLevelCards, createCustomCard, getStudyCards, mergeStudyData, parseStudyDeck, serializeStudyDeck } from './data/studyDeck.js';
 import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStudyDuration, achievementProgress, localDayKey } from './data/progressUtils.js';
 import { courseBookMaterials as sourceCourseBookMaterials } from './data/courseMaterials.js';
-import { siteAsset } from './data/siteAssets.js';
+import { siteAsset, siteImage } from './data/siteAssets.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { drawUniqueQuestions } from './data/examQuestions.js';
@@ -176,7 +177,7 @@ function LessonCard({ lesson, stage, index, completed, onOpen }) {
   const title = lesson.heading.replace(/^A[12](?:\.\d)? · /, '');
   return <article className={`lesson-card ${completed ? 'is-complete' : ''}`}>
     <div className="lesson-card-cover">
-      {page ? <img src={page.src} alt={`صفحة من ${material.book}`} loading="lazy"/> : <span aria-hidden="true">{lesson.emoji || '📘'}</span>}
+      {page ? <img src={siteImage(page.src)} alt={`صفحة من ${material.book}`} loading="lazy"/> : <span aria-hidden="true">{lesson.emoji || '📘'}</span>}
       <span className="lesson-card-index">{String(index + 1).padStart(2, '0')}</span>
     </div>
     <div className="lesson-card-body">
@@ -232,7 +233,7 @@ function HomePage({ onOpenLesson, onNavigate, completedLessons, selectedStage })
         </div>
       </div>
       <div className="home-book-preview">
-        {nextPage ? <img src={nextPage.src} alt={`صفحة من كتاب ${courseBookMaterials[nextLesson.id].book}`} fetchPriority="high"/> : <span className="home-book-fallback">{nextLesson?.emoji || '📘'}</span>}
+        {nextPage ? <img src={siteImage(nextPage.src)} alt={`صفحة من كتاب ${courseBookMaterials[nextLesson.id].book}`} fetchPriority="high"/> : <span className="home-book-fallback">{nextLesson?.emoji || '📘'}</span>}
         <div className="home-book-caption"><BookOpen size={15}/><span>{courseBookMaterials[nextLesson?.id]?.book || `مرحلة ${selectedStage}`}</span></div>
       </div>
       <div className="home-stage-progress">
@@ -291,7 +292,7 @@ function PathPage({ onOpenLesson, onOpenActivity, selectedStage = 'A1.1', comple
       const grammarTitle = grammarGuides[lesson.id]?.title || lesson.grammar || 'شرح القاعدة';
       return <article className={`learning-island ${completedLessons.includes(lesson.id) ? 'island-complete' : ''}`} key={lesson.id}>
         <div className="island-arrival-mark"><span className="island-flag">{completedLessons.includes(lesson.id) ? '✓' : String(lessonIndex + 1).padStart(2, '0')}</span><span className="island-dots"/></div>
-        <header className="learning-island-header"><div className="island-cover">{material?.pages?.[0] ? <img src={material.pages[0].src} alt={`غلاف من ${material.book} · ${material.unit}`} loading="lazy"/> : <span>{lesson.emoji || '📘'}</span>}<b>{lessonIndex + 1}</b></div><div className="island-title-copy"><span className="eyebrow">جزيرة {lessonIndex + 1} · {selectedStage}</span><h3 lang="es" dir="ltr">{lesson.heading.replace(/^A[12](?:\.\d)? · /, '')}</h3><p>{lesson.objective}</p><div className="island-meta"><span>{material?.unit || `محاضرة ${lessonIndex + 1}`}</span><span>{material?.pages?.length || 0} صفحة محاضرة</span><span>{material?.tracks?.length || 0} تسجيل كتاب</span></div></div><span className="island-completion-status">{completedLessons.includes(lesson.id) ? 'مكتملة ✓' : 'جزيرة جديدة'}</span></header>
+        <header className="learning-island-header"><div className="island-cover">{material?.pages?.[0] ? <img src={siteImage(material.pages[0].src)} alt={`غلاف من ${material.book} · ${material.unit}`} loading="lazy"/> : <span>{lesson.emoji || '📘'}</span>}<b>{lessonIndex + 1}</b></div><div className="island-title-copy"><span className="eyebrow">جزيرة {lessonIndex + 1} · {selectedStage}</span><h3 lang="es" dir="ltr">{lesson.heading.replace(/^A[12](?:\.\d)? · /, '')}</h3><p>{lesson.objective}</p><div className="island-meta"><span>{material?.unit || `محاضرة ${lessonIndex + 1}`}</span><span>{material?.pages?.length || 0} صفحة محاضرة</span><span>{material?.tracks?.length || 0} تسجيل كتاب</span></div></div><span className="island-completion-status">{completedLessons.includes(lesson.id) ? 'مكتملة ✓' : 'جزيرة جديدة'}</span></header>
         <div className="island-steps" role="list" aria-label={`خطوات جزيرة ${lesson.heading}`}>
           {sequence.map((step, stepIndex) => {
             const Icon = step.icon;
@@ -521,23 +522,33 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
   const [readerOpen, setReaderOpen] = useState(false);
   useEffect(() => {
     const body = document.body;
+    const root = document.documentElement;
     const scrollY = window.scrollY;
-    const previous = {
+    const previousBody = {
       position: body.style.position,
       top: body.style.top,
       left: body.style.left,
       right: body.style.right,
       width: body.style.width,
       overflow: body.style.overflow,
+      overscrollBehavior: body.style.overscrollBehavior,
     };
+    const previousRoot = {
+      overflow: root.style.overflow,
+      overscrollBehavior: root.style.overscrollBehavior,
+    };
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
     body.style.position = 'fixed';
     body.style.top = `-${scrollY}px`;
     body.style.left = '0';
     body.style.right = '0';
     body.style.width = '100%';
     body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
     return () => {
-      Object.assign(body.style, previous);
+      Object.assign(body.style, previousBody);
+      Object.assign(root.style, previousRoot);
       window.scrollTo(0, scrollY);
     };
   }, []);
@@ -557,7 +568,7 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
   }, [lessonId, quiz]);
   const quizPassed = Boolean(sourceQuiz && answer === sourceQuiz.correct);
   function next() { if (quiz) { if (quizPassed) onComplete(); return; } setStep(step + 1); setAnswer(null); }
-  return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className={`lesson-modal ${readerOpen ? 'lesson-modal-reader' : ''}`} role="dialog" aria-modal="true" aria-labelledby={readerOpen ? 'book-reader-title' : 'lesson-title'}>
+  return createPortal(<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className={`lesson-modal ${readerOpen ? 'lesson-modal-reader' : ''}`} role="dialog" aria-modal="true" aria-labelledby={readerOpen ? 'book-reader-title' : 'lesson-title'}>
     <div className={`modal-top ${readerOpen ? 'lesson-reader-topbar' : ''}`}><span id={readerOpen ? 'book-reader-title' : undefined}>{readerOpen ? <><BookOpen size={16}/> ملف الوحدة · {reader?.unit}</> : courseMode ? <><BookOpen size={16}/> {courseStage.id} · كورس A1 · الوحدة {courseIndex}</> : <><BookOpen size={16}/> نموذج درس · {config.heading}</>}</span>{readerOpen && <button className="lesson-return-top-button" type="button" onClick={() => setReaderOpen(false)}><ArrowRight size={16}/> العودة للمحاضرة</button>}<button className="icon-button" onClick={onClose} aria-label="إغلاق"><X size={19}/></button></div>
     <div className="lesson-progress"><i style={{width:`${quiz?100:(step+1)/(words.length+1)*100}%`}}/></div>
     <div className="modal-content">{readerOpen && reader ? <OriginalBookReader reader={reader}/> : !quiz ? <>
@@ -582,7 +593,7 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
         <button className="primary-button" onClick={quiz && !sourceQuiz ? () => setReaderOpen(true) : next} disabled={quiz && sourceQuiz && !quizPassed}>{quiz ? sourceQuiz ? quizPassed ? courseMode ? courseIndex===courseStage.endIndex?`إنهاء ${courseStage.id}`:'الدرس التالي' : 'خلصت الدرس' : 'راجع الإجابة' : 'افتح تمارين الكتاب' : step===words.length-1?'اختبر نفسك':'الكلمة اللي بعدها'} <ArrowLeft size={16}/></button>
       </>}
     </div>
-  </section></div>;
+  </section></div>, document.body);
 }
 
 const courseRanges = {
@@ -988,7 +999,7 @@ function BookLessonMaterials({ lessonId, mode = 'lesson' }) {
   return <section className={`book-material-card ${mode === 'listening' ? 'book-listening-card' : ''}`} aria-label="مواد الدرس من الكتاب">
     <div className="book-material-heading"><span className="book-material-icon"><BookOpen size={17}/></span><div><span className="book-material-kicker">{mode === 'listening' ? 'استماع من الكتاب' : 'مادة المحاضرة'}</span><h3 lang="es" dir="ltr">{material.title}</h3><small>{material.book} · {material.unit}</small></div></div>
     <div className="book-material-selectors"><div><span>المقطع الصوتي</span><BidiSelect value={trackIndex} onChange={selectTrack} options={material.tracks.map((item, index) => ({ value: index, label: `${item.title} · ${item.id}${item.variant === 'alternativa' ? ' (alternativa)' : ''}` }))} ariaLabel="اختيار المقطع الصوتي"/></div><div><span>صفحة الكتاب</span><BidiSelect value={pageIndex} onChange={event => setPageIndex(Number(event.target.value))} options={material.pages.map((item, index) => ({ value: index, label: `صفحة ${item.page}` }))} ariaLabel="اختيار صفحة الكتاب"/></div></div>
-    {page && <figure className="book-page-preview"><img src={page.src} alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="eager" fetchPriority="high"/><figcaption>صفحة {page.page} · {material.book}</figcaption></figure>}
+    {page && <figure className="book-page-preview"><img src={siteImage(page.src)} alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="eager" fetchPriority="high"/><figcaption>صفحة {page.page} · {material.book}</figcaption></figure>}
     {track && <BookAudioPlayer key={track.src} track={track}/>}
     {originalTrack && <>
       <details className="native-audio-transcript">
@@ -1065,7 +1076,7 @@ function GrammarText({ text = '' }) {
 }
 function GrammarCardArtwork({ lessonId, title, topic }) {
   const art = grammarVisuals[lessonId] || { symbol: '¿?', label: 'قاعدة إسبانية', tone: 'question' };
-  if (art.image) return <div className="grammar-card-art has-generated-image"><img src={siteAsset(art.image)} alt={`رسم كرتوني: ${art.alt || title}`} loading="lazy"/><span className="grammar-art-label"><bdi lang="es" dir="ltr">{art.symbol}</bdi></span></div>;
+  if (art.image) return <div className="grammar-card-art has-generated-image"><img src={siteImage(art.image)} alt={`رسم كرتوني: ${art.alt || title}`} loading="lazy"/><span className="grammar-art-label"><bdi lang="es" dir="ltr">{art.symbol}</bdi></span></div>;
   return <div className={`grammar-card-art grammar-card-art--${art.tone}`} aria-hidden="true">
     <span className="grammar-art-spark grammar-art-spark-one">✦</span><span className="grammar-art-spark grammar-art-spark-two">✧</span>
     <div className="grammar-art-mascot"><i className="grammar-art-hair"/><i className="grammar-art-eye grammar-art-eye-one"/><i className="grammar-art-eye grammar-art-eye-two"/><i className="grammar-art-smile"/><i className="grammar-art-body"/></div>
@@ -1208,7 +1219,7 @@ function GrammarPage({ stage, focusLessonId }) {
         </div>
         <div className="grammar-progress-track" role="progressbar" aria-label="تقدم إتقان القواعد" aria-valuemin="0" aria-valuemax={Math.max(lessons.length, 1)} aria-valuenow={completedCount}><i style={{ width: `${lessons.length ? completedCount / lessons.length * 100 : 0}%` }}/></div>
       </div>
-      <div className={`grammar-hero-art${selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? ' has-lesson-image' : ''}`} aria-hidden="true">{selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? <img src={siteAsset(grammarVisuals[selectedGuide.lesson.id].image)} alt=""/> : <><span>GRAMÁTICA</span><b>{selectedGuide ? grammarVisuals[selectedGuide.lesson.id]?.symbol || '¿?' : '¿?'}</b><i>{selectedGuide ? selectedGuide.lesson.id : 'ABC'}</i><em>¡</em></>}</div>
+      <div className={`grammar-hero-art${selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? ' has-lesson-image' : ''}`} aria-hidden="true">{selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? <img src={siteImage(grammarVisuals[selectedGuide.lesson.id].image)} alt=""/> : <><span>GRAMÁTICA</span><b>{selectedGuide ? grammarVisuals[selectedGuide.lesson.id]?.symbol || '¿?' : '¿?'}</b><i>{selectedGuide ? selectedGuide.lesson.id : 'ABC'}</i><em>¡</em></>}</div>
     </section>
     {!selectedLessonId && <section className="grammar-study-toolbar" aria-label="البحث والتصفية في القواعد">
       <label className="grammar-search"><Search size={19}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ابحث في القواعد أو الأمثلة الإسبانية" aria-label="ابحث في قواعد الجرامر"/>{query && <button type="button" onClick={() => setQuery('')} aria-label="مسح البحث"><X size={16}/></button>}</label>

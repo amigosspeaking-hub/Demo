@@ -16,7 +16,7 @@ import { lessonStories } from '../src/data/stories.js';
 import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences.js';
 import { compareSpanishReading } from '../src/data/speechPractice.js';
 import { timedTranscriptCues } from '../src/data/timedTranscripts.js';
-import { siteAsset } from '../src/data/siteAssets.js';
+import { siteAsset, siteImage } from '../src/data/siteAssets.js';
 import { grammarVisuals } from '../src/data/grammarVisuals.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
 import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
@@ -30,6 +30,7 @@ function check(condition, message) {
   assert.ok(condition, message);
 }
 check(siteAsset('/materials/test.mp3') === '/materials/test.mp3' && siteAsset('https://example.com/file') === 'https://example.com/file', 'Site asset helper must preserve root development paths and external URLs');
+check(siteImage('/images/grammar/test.webp') === '/images/grammar/test.webp?v=local' && siteImage('/images/grammar/test.webp?size=small#top') === '/images/grammar/test.webp?size=small&v=local#top', 'Image URLs must preserve query/fragments and include a build-specific cache key');
 
 const items = buildListeningItems(lessonLibrary);
 const itemIds = new Set(items.map((item) => item.id));
@@ -129,7 +130,7 @@ const shuffledMatchFixture = shuffleMatchColumn(matchFixture, () => 0);
 check(shuffledMatchFixture.length === matchFixture.length && new Set(shuffledMatchFixture).size === matchFixture.length && shuffledMatchFixture.every((pair, index) => pair !== matchFixture[index]), 'The matching game must shuffle every Arabic choice away from its aligned Spanish answer');
 check(arcadeRunSource.includes('shuffleMatchColumn(matchWords)') && arcadeRunSource.includes('matchMeanings.map(pair =>'), 'The matching game must render an independently randomized meaning column');
 check(appSource.includes('sourceQuizOptions.map(option') && appSource.includes('buildChoiceDeck([question])[0]'), 'Lesson-modal quiz choices must also appear in a randomized order');
-check(appSource.includes("body.style.position = 'fixed'") && appSource.includes('body.style.overflow = \'hidden\'') && appSource.includes('window.scrollTo(0, scrollY)'), 'Opening a lesson must lock the page behind it and restore its exact scroll position when closed');
+check(appSource.includes("body.style.position = 'fixed'") && appSource.includes('body.style.overflow = \'hidden\'') && appSource.includes("root.style.overflow = 'hidden'") && appSource.includes('window.scrollTo(0, scrollY)') && appSource.includes('createPortal(<div className="modal-backdrop"') && appSource.includes('</section></div>, document.body)'), 'Lesson modal must render outside the app shell, lock document scrolling, and restore the page position when closed');
 check(appSource.includes('alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="eager" fetchPriority="high"'), 'The selected textbook scan must load eagerly inside an opened lesson modal');
 check(arcadeRunSource.includes('buildChoiceDeck(roundBank.filter') && arcadeRunSource.includes('shuffled(item.trim().split(/\\s+/u))'), 'Arcade multiple-choice and sentence-order games must both randomize answer/tile order');
 check(appSource.includes('<BidiText>{sourceQuiz.prompt}</BidiText>') && appSource.includes('<BidiText>{item.prompt}</BidiText>') && appSource.includes('<BidiText>{item.correct}</BidiText>'), 'Every original quiz flow must apply the same language-isolated rendering to Spanish prompts and answer choices');
@@ -220,7 +221,7 @@ for (const [lessonId] of Object.entries(lessonLibrary)) {
 
 check(appSource.includes('sentence-of-day-pair') && appSource.includes('className="story-paired-row"') && appSource.includes('<b lang="es" dir="ltr">{current.spanish}</b>') && appSource.includes('<b className="flashcard-arabic" lang="ar" dir="rtl">{current.arabic}</b>') && appSource.includes('<p lang="es" dir="ltr">{sentence.es}</p>') && appSource.includes('<p className="story-line-arabic" lang="ar" dir="rtl">{sentence.ar}</p>'), 'Daily sentences, speaking stories, and level review cards must isolate Spanish LTR and Arabic RTL text');
 const directionStyles = await readFile(path.join(root, 'src/styles.css'), 'utf8');
-check(directionStyles.includes('.lesson-modal{width:min(490px,100%);max-height:min(90vh,760px);max-height:min(90dvh,760px);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;') && directionStyles.includes('.lesson-modal-reader .modal-content{min-height:0;overflow:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;'), 'Lesson and book-reader content must scroll inside the modal without chaining gestures to the page behind it');
+check(directionStyles.includes('.modal-backdrop{position:fixed;inset:0;overscroll-behavior:contain;touch-action:none;') && directionStyles.includes('.lesson-modal{width:min(490px,100%);max-height:min(90vh,760px);max-height:min(90dvh,760px);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;') && directionStyles.includes('.lesson-modal-reader .modal-content{min-height:0;overflow:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;'), 'Lesson and book-reader content must scroll inside the modal without chaining gestures to the page behind it');
 check(directionStyles.includes('.listening-lesson-menu{right:auto;left:0;direction:ltr') && directionStyles.includes('.listening-lesson-menu button{direction:ltr'), 'Spanish lesson menu must open and read from the physical left');
 check(directionStyles.includes('[lang="es"],[lang^="es-"]{direction:ltr') && directionStyles.includes('[lang="ar"],[lang^="ar-"]{direction:rtl'), 'Language-tagged Spanish and Arabic text must receive explicit LTR and RTL direction');
 check(directionStyles.includes('.grammar-explanation{display:block') && directionStyles.includes('.grammar-explanation-spanish{display:inline-block') && directionStyles.includes('.grammar-explanation-arabic{color:#645255') && directionStyles.includes('.grammar-focus-grid{display:grid') && directionStyles.includes('.grammar-hero{position:relative') && directionStyles.includes('.grammar-guide.is-mastered'), 'Grammar Studio must keep mixed Arabic/Spanish explanations in natural inline flow with isolated language direction');
@@ -379,10 +380,10 @@ const islandDefinition = appSource.slice(appSource.indexOf('const sequence = [')
 check(islandSteps.every((step, index) => islandDefinition.indexOf(`id: '${step}'`) >= 0 && (index === 0 || islandDefinition.indexOf(`id: '${step}'`) > islandDefinition.indexOf(`id: '${islandSteps[index - 1]}'`))), 'Every island must follow lesson → grammar → listening → games → speaking → quiz → exam order');
 check(appSource.includes('function originalReaderForLesson(') && appSource.includes('siteAsset(`/materials/readers/${course}/index.html?unit='), 'Each lesson must open its reader using a base-aware URL and restrict it to its unit, not the whole stage');
 check(appSource.includes('readerUnitsForLesson') && appSource.includes('encodeURIComponent(units.join(','))'), 'A lesson reader URL must include only the mapped unit key(s)');
-check(appSource.includes('courseBookMaterials as sourceCourseBookMaterials') && appSource.includes('src: siteAsset(page.src)') && appSource.includes('src: siteAsset(track.src)') && appSource.includes('siteAsset(art.image)'), 'Textbook scans, audio, and generated grammar art must honor the project-site base path');
+check(appSource.includes('courseBookMaterials as sourceCourseBookMaterials') && appSource.includes('src: siteAsset(page.src)') && appSource.includes('src: siteAsset(track.src)') && appSource.includes('siteImage(page.src)') && appSource.includes('siteImage(nextPage.src)') && appSource.includes('siteImage(material.pages[0].src)') && appSource.includes('siteImage(art.image)'), 'Textbook scans and generated grammar art must honor the project-site base path and use versioned image URLs');
 const viteConfigSource = await readFile(path.join(root, 'vite.config.js'), 'utf8');
 const pagesWorkflowSource = await readFile(path.join(root, '.github/workflows/deploy-pages.yml'), 'utf8');
-check(viteConfigSource.includes("process.env.GITHUB_ACTIONS === 'true' ? '/Demo/' : '/'"), 'GitHub Actions build must set the Vite base to the /Demo/ project site while local preview stays at /');
+check(viteConfigSource.includes("process.env.GITHUB_ACTIONS === 'true' ? '/Demo/' : '/'") && viteConfigSource.includes('__APP_BUILD_ID__') && viteConfigSource.includes('process.env.GITHUB_SHA?.slice(0, 8)'), 'GitHub Actions build must use the /Demo/ project base and inject a per-commit asset cache key');
 check(pagesWorkflowSource.includes('actions/upload-pages-artifact@v3') && pagesWorkflowSource.includes('actions/deploy-pages@v4') && pagesWorkflowSource.includes('path: dist') && pagesWorkflowSource.includes('pages: write'), 'GitHub Pages must publish the built Vite dist artifact through an Actions deployment');
 check(appSource.includes("index >= 5 && index <= 8 ? 'A2.2'") && appSource.includes("index >= 9 && index <= 10 ? 'A2.3'"), 'A2 lessons 5–10 must open the restored A2.2 and A2.3 in-app readers');
 const importerSource = await readFile(path.join(root, 'scripts/import-book-readers.py'), 'utf8');
