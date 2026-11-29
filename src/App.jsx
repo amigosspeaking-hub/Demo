@@ -14,6 +14,7 @@ import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { drawUniqueQuestions } from './data/examQuestions.js';
 import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUtils.js';
+import { timedTranscriptCues } from './data/timedTranscripts.js';
 import './components/direct-reader.css';
 import {
   ArrowLeft, ArrowRight, AudioLines, Award, BookOpen, Bookmark, CalendarDays, Captions, Check, CheckCircle2, ChevronLeft,
@@ -786,7 +787,7 @@ function LessonsPage({ stage, onSelectStage, onOpenLesson, completedLessons = []
   </div>;
 }
 
-function BookAudioPlayer({ track, activePanel, onPanelChange, hasTranscript = false, hasSummary = false, hasExercises = false }) {
+function BookAudioPlayer({ track, activePanel, onPanelChange, onTimeChange, onSeekReady, hasTranscript = false, hasSummary = false, hasExercises = false }) {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -800,6 +801,18 @@ function BookAudioPlayer({ track, activePanel, onPanelChange, hasTranscript = fa
     setPlaying(false); setCurrentTime(0); setDuration(0); setRate(1); setError('');
     return () => audio.pause();
   }, [track?.src]);
+  useEffect(() => {
+    if (!onSeekReady) return undefined;
+    const seekTo = async seconds => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration || Infinity, seconds));
+      setCurrentTime(audio.currentTime);
+      try { await audio.play(); } catch { setError('No se pudo reproducir este audio.'); }
+    };
+    onSeekReady(seekTo);
+    return () => onSeekReady(null);
+  }, [onSeekReady, track?.src]);
   async function toggle() {
     const audio = audioRef.current;
     if (!audio) return;
@@ -821,7 +834,7 @@ function BookAudioPlayer({ track, activePanel, onPanelChange, hasTranscript = fa
   }
   const progress = duration ? `${Math.min(100, currentTime / duration * 100)}%` : '0%';
   return <div className={`book-audio-player ${playing ? 'is-playing' : ''}`} lang="es" dir="ltr" aria-label="Reproductor de audio en español" style={{ '--audio-progress': progress }}>
-    <audio ref={audioRef} src={track.src} preload="metadata" onPlay={() => { setPlaying(true); setError(''); }} onPause={() => setPlaying(false)} onLoadedMetadata={event => setDuration(event.currentTarget.duration || 0)} onDurationChange={event => setDuration(event.currentTarget.duration || 0)} onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime || 0)} onEnded={event => { setPlaying(false); setCurrentTime(event.currentTarget.currentTime || duration); }} onError={() => setError('مش قادرين نشغّل التسجيل دلوقتي.')} />
+    <audio ref={audioRef} src={track.src} preload="metadata" onPlay={() => { setPlaying(true); setError(''); }} onPause={() => setPlaying(false)} onLoadedMetadata={event => setDuration(event.currentTarget.duration || 0)} onDurationChange={event => setDuration(event.currentTarget.duration || 0)} onTimeUpdate={event => { const time = event.currentTarget.currentTime || 0; setCurrentTime(time); onTimeChange?.(time); }} onEnded={event => { setPlaying(false); setCurrentTime(event.currentTarget.currentTime || duration); }} onError={() => setError('مش قادرين نشغّل التسجيل دلوقتي.')} />
     <div className="book-audio-top"><span className="player-art" aria-hidden="true"><AudioLines size={25}/><i/></span><div className="player-track-copy"><small>ESCUCHA · {track.variant === 'alternativa' ? 'VERSIÓN ALTERNATIVA' : `PISTA ${track.id}`}</small><b lang="es" dir="ltr">{track.title}</b></div><span className="player-live-indicator" lang="ar" dir="rtl"><i/>{playing ? 'شغّال' : 'جاهز للاستماع'}</span></div>
     <div className="player-waveform" aria-hidden="true">{Array.from({ length: 40 }, (_, index) => <i key={index} className={index / 40 * 100 <= parseFloat(progress) ? 'passed' : ''} style={{ '--wave-height': `${18 + ((index * 37 + 19) % 68)}%`, '--bar-delay': `${(index % 9) * -0.08}s` }}/>)}</div>
     <div className="book-audio-seek"><span>{timeLabel(currentTime)}</span><input type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={event => { if (audioRef.current) { audioRef.current.currentTime = Number(event.target.value); setCurrentTime(Number(event.target.value)); } }} aria-label="البحث في التسجيل" disabled={!duration}/><span>{timeLabel(duration)}</span></div>
@@ -869,11 +882,21 @@ function NativeListeningExercises({ track, showPageReference = true }) {
     })}
   </section>;
 }
+function TranscriptCueText({ text, cueText, cue, currentTime, onSeek }) {
+  const cueStart = text.indexOf(cueText);
+  if (!cue || cueStart < 0) return text;
+  const cueEnd = cueStart + cueText.length;
+  const active = currentTime >= cue.start && currentTime < cue.end;
+  return <>{text.slice(0, cueStart)}<button type="button" className={`transcript-cue${active ? ' is-active' : ''}`} aria-label={`تشغيل المقطع من ${cue.start.toFixed(2)} ثانية`} aria-current={active ? 'true' : undefined} onClick={() => onSeek?.(cue.start)}>{cueText}</button>{text.slice(cueEnd)}</>;
+}
 function OriginalListeningStation({ lessonId }) {
   const material = courseBookMaterials[lessonId];
   const [trackIndex, setTrackIndex] = useState(0);
   const [activePanel, setActivePanel] = useState(null);
-  useEffect(() => { setTrackIndex(0); setActivePanel(null); }, [lessonId]);
+  const [transcriptTime, setTranscriptTime] = useState(0);
+  const seekToRef = useRef(null);
+  const registerSeek = useMemo(() => seekTo => { seekToRef.current = seekTo; }, []);
+  useEffect(() => { setTrackIndex(0); setActivePanel(null); setTranscriptTime(0); }, [lessonId]);
   if (!material?.tracks?.length) return <div className="empty-state">مفيش تسجيلات أصلية متاحة للمحاضرة دي.</div>;
   const track = material.tracks[trackIndex] || material.tracks[0];
   const sourceTrack = nativeListeningTrackForLesson(lessonId, track);
@@ -883,11 +906,17 @@ function OriginalListeningStation({ lessonId }) {
   return <section className="listening-station">
     <header className="listening-station-head"><div className="station-heading-copy"><span className="eyebrow"><AudioLines size={16}/><b className="station-track-count" lang="es" dir="ltr">{material.tracks.length} PISTAS</b></span><h3 lang="es" dir="ltr">{material.title}</h3><p>{material.unit}</p></div><span className="listening-station-badge"><span className="station-flag-mark" aria-hidden="true"><i/><i/><i/></span><span>من صوتيات الكتاب</span></span></header>
     <div className="listening-playlist"><div className="listening-playlist-head"><div><span className="playlist-mark"><Headphones size={16}/></span><b>قائمة الاستماع</b><small>اختار التسجيل اللي تحب تسمعه</small></div><span lang="es" dir="ltr">{String(trackIndex + 1).padStart(2, '0')} / {String(material.tracks.length).padStart(2, '0')}</span></div><div className="listening-track-list" role="tablist" aria-label="اختيار التسجيل">{material.tracks.map((item, index) => <button key={`${item.id}-${item.variant}-${item.src}`} type="button" role="tab" aria-selected={trackIndex === index} className={trackIndex === index ? 'selected' : ''} onClick={() => { setTrackIndex(index); setActivePanel(null); }}><small>PISTA {item.id}{item.variant === 'alternativa' ? ' · ALT' : ''}</small><b lang="es" dir="ltr">{item.title}</b></button>)}</div></div>
-    <BookAudioPlayer key={track.src} track={track} activePanel={activePanel} onPanelChange={setActivePanel} hasTranscript={Boolean(sourceTrack?.es && listeningArabicTranscripts[sourceTrack.file])} hasSummary={Boolean(sourceTrack?.ar)} hasExercises={Boolean(sourceTrack?.q?.length)}/>
+    <BookAudioPlayer key={track.src} track={track} activePanel={activePanel} onPanelChange={setActivePanel} onTimeChange={setTranscriptTime} onSeekReady={registerSeek} hasTranscript={Boolean(sourceTrack?.es && listeningArabicTranscripts[sourceTrack.file])} hasSummary={Boolean(sourceTrack?.ar)} hasExercises={Boolean(sourceTrack?.q?.length)}/>
     {sourceTrack && activePanel === 'transcript' && <section className="native-audio-transcript listening-tool-panel">
       <header className="transcript-panel-heading"><span lang="es" dir="ltr">TRANSCRIPCIÓN</span><b lang="ar" dir="rtl">التفريغ والترجمة</b></header>
       <div className="transcript-column-heads" dir="ltr"><span lang="es" dir="ltr">ESPAÑOL · النص الأصلي</span><span lang="ar" dir="rtl">العربية · الترجمة الكاملة</span></div>
-      {hasLineAlignedTranslation ? <div className="transcript-pair transcript-paired-rows" dir="ltr">{spanishTranscriptLines.map((line, index) => <div className="transcript-row" key={`${sourceTrack.file}-${index}`}><p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{arabicTranscriptLines[index]}</p></div>)}</div> : <p className="transcript-unavailable" lang="ar" dir="rtl">الترجمة العربية الكاملة لهذا التسجيل غير متاحة بعد.</p>}
+      {hasLineAlignedTranslation ? <div className="transcript-pair transcript-paired-rows" dir="ltr">{spanishTranscriptLines.map((line, index) => {
+        const cue = timedTranscriptCues[sourceTrack.file]?.find(item => item.lineIndex === index);
+        return <div className="transcript-row" key={`${sourceTrack.file}-${index}`}>
+          <p lang="es" dir="ltr"><TranscriptCueText text={line} cueText={cue?.es} cue={cue} currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
+          <p lang="ar" dir="rtl"><TranscriptCueText text={arabicTranscriptLines[index]} cueText={cue?.ar} cue={cue} currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
+        </div>;
+      })}</div> : <p className="transcript-unavailable" lang="ar" dir="rtl">الترجمة العربية الكاملة لهذا التسجيل غير متاحة بعد.</p>}
     </section>}
     {sourceTrack && activePanel === 'summary' && <section className="listening-tool-panel listening-summary-panel" lang="ar" dir="rtl"><header><span>RESUMEN · الملخص بالعربي</span></header><p>{sourceTrack.ar || 'لا يوجد ملخص عربي لهذا التسجيل.'}</p></section>}
     {sourceTrack && activePanel === 'exercises' && <div className="listening-tool-panel exercises-tool-panel"><NativeListeningExercises track={sourceTrack} showPageReference={false}/></div>}

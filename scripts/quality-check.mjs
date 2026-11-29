@@ -15,6 +15,7 @@ import * as grammarGuides from '../src/data/grammar.js';
 import { lessonStories } from '../src/data/stories.js';
 import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences.js';
 import { compareSpanishReading } from '../src/data/speechPractice.js';
+import { timedTranscriptCues } from '../src/data/timedTranscripts.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
 import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
 import { drawUniqueQuestions, uniqueQuestionPool } from '../src/data/examQuestions.js';
@@ -46,6 +47,10 @@ for (const original of originalAudioTracks) {
   check(translatedSegments.every((line) => /[\u0600-\u06ff]/u.test(line)), `${file}: every translated turn must contain Arabic, not a section number or untranslated Spanish-only placeholder`);
 }
 check(Object.keys(listeningArabicTranscripts).every((file) => originalAudioTracks.some((track) => track.file === file)), 'Arabic transcript data must not contain orphaned audio entries');
+const firstA11Cue = timedTranscriptCues['auint_plus_1_11.mp3']?.[0];
+const firstA11Line = transcriptSegments(originalAudioTracks.find((track) => track.file === 'auint_plus_1_11.mp3')?.es || '', 'auint_plus_1_11.mp3')[firstA11Cue?.lineIndex];
+check(firstA11Cue?.start === 11.1 && firstA11Cue?.end === 12.72, 'A1.1 unit 3 first question must use the audio-derived 11.10–12.72 second cue');
+check(firstA11Line?.includes(firstA11Cue.es) && listeningArabicTranscripts['auint_plus_1_11.mp3']?.split('\n')[firstA11Cue.lineIndex]?.includes(firstA11Cue.ar), 'The timed A1.1 question and Arabic translation must occur in their aligned transcript row');
 
 for (const item of items) {
   const lesson = lessonLibrary[item.id];
@@ -68,10 +73,13 @@ for (const item of items) {
 const localDataSource = await readFile(path.join(root, 'src/data/lessons.js'), 'utf8');
 check(!/drive\.google\.com|transcripts_v17/i.test(localDataSource), 'Local translation source must not link to the Drive Spanish transcript');
 const appSource = await readFile(path.join(root, 'src/App.jsx'), 'utf8');
+check(appSource.includes('function TranscriptCueText(') && appSource.includes('aria-current={active ? \'true\' : undefined}') && appSource.includes('onSeek?.(cue.start)'), 'Timed transcript captions must expose an accessible active state and seek to the cue start');
+check(appSource.includes('onTimeChange={setTranscriptTime}') && appSource.includes('onSeekReady={registerSeek}') && appSource.includes('onTimeChange?.(time)'), 'The original player and transcript must share live playback time and seek controls');
 check(!/اسألي|تسألي|اتكلمي|وصّفي|اطلبي|تطلبي|مستعدة|فاهمة/u.test(JSON.stringify(lessonLibrary)), 'Lesson objectives and prompts must address the learner in masculine wording');
 const wordsPageSource = appSource.slice(appSource.indexOf('function WordsPage('), appSource.indexOf('function ProgressPage('));
 const stylesSource = await readFile(path.join(root, 'src/styles.css'), 'utf8');
 const readabilityStyles = await readFile(path.join(root, 'src/components/readability.css'), 'utf8');
+check(stylesSource.includes('.transcript-cue.is-active') && stylesSource.includes('.transcript-cue:focus-visible'), 'Timed transcript cues must visibly highlight and remain keyboard-focusable');
 check(readabilityStyles.includes('.page-content.page-content-listening { padding-inline: 0; }') && readabilityStyles.includes('.page-content-listening .spanish-sound-page { gap: 12px; padding: 0; border-radius: 0; background: none; }') && readabilityStyles.includes('.page-content-listening .book-listening-library .listening-station {'), 'The final readability layer must not reintroduce gutters or inset card frames on the full-bleed mobile listening page');
 check(appSource.includes('<header className="transcript-panel-heading"><span lang="es" dir="ltr">TRANSCRIPCIÓN</span><b lang="ar" dir="rtl">التفريغ والترجمة</b></header>') && readabilityStyles.includes('.page-content-listening .transcript-panel-heading>span') && readabilityStyles.includes('.page-content-listening .transcript-panel-heading>b'), 'Bilingual transcript heading must separate Spanish/Arabic direction and style on mobile');
 check(wordsPageSource.includes('<bdi lang="es" dir="ltr">{word.es}</bdi>') && wordsPageSource.includes('<bdi lang="es" dir="ltr">{word.example}</bdi>'), 'Vocabulary and verified example text must be isolated as Spanish LTR, including inverted question punctuation');
@@ -131,7 +139,7 @@ check(lessonPickerSource.includes('role="listbox"') && lessonPickerSource.includ
 check(appSource.includes('className="speaking-lesson-picker"') && appSource.includes('className="arcade-lesson-picker"'), 'Speaking and arcade lesson menus must reuse the Spanish-direction-safe picker');
 check(lessonLibrary['A1-3'].heading.includes('¿Dónde está Santiago?') && lessonPickerSource.includes('lang="es" dir="ltr"'), 'Spanish question titles must preserve the inverted opening question mark and render left-to-right in lesson menus');
 check(!listeningPlayerStationSource.includes('تسجيلات محلية أصلية') && !listeningPlayerStationSource.includes('من صوت الكتاب') && listeningPlayerStationSource.includes('من صوتيات الكتاب') && !appSource.includes('التسجيل من ملفات الكتاب الأصلية. لا يتوفر له تفريغ أو بنك أسئلة رقمي موثّق'), 'Listening station must use the revised source wording and omit the removed availability disclaimer');
-check(listeningPlayerStationSource.includes('transcript-paired-rows') && listeningPlayerStationSource.includes('<p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{arabicTranscriptLines[index]}</p>') && listeningPlayerStationSource.includes('العربية · الترجمة الكاملة') && !listeningPlayerStationSource.includes('transcript-key-pairs'), 'Each Spanish spoken turn must sit beside its full Arabic translation in the same two-cell row');
+check(listeningPlayerStationSource.includes('transcript-paired-rows') && listeningPlayerStationSource.includes('<p lang="es" dir="ltr"><TranscriptCueText') && listeningPlayerStationSource.includes('<p lang="ar" dir="rtl"><TranscriptCueText') && listeningPlayerStationSource.includes('arabicTranscriptLines[index]') && listeningPlayerStationSource.includes('العربية · الترجمة الكاملة') && !listeningPlayerStationSource.includes('transcript-key-pairs'), 'Each Spanish spoken turn must sit beside its full Arabic translation in the same two-cell row');
 check(listeningPlayerStationSource.includes('transcriptSegments(sourceTrack?.es') && listeningPlayerStationSource.includes('listeningArabicTranscripts[sourceTrack?.file]') && listeningPlayerStationSource.includes('hasLineAlignedTranslation'), 'Full transcript must be normalized, looked up by audio filename, and rendered only when every turn aligns');
 check(listeningPlayerStationSource.includes('hasTranscript={Boolean(sourceTrack?.es && listeningArabicTranscripts[sourceTrack.file])}'), 'Transcript action must be enabled only when the complete Arabic translation exists');
 check(audioPlayerSource.includes('hasSummary') && audioPlayerSource.includes('الملخص بالعربي') && listeningPlayerStationSource.includes("activePanel === 'summary'"), 'Arabic summary must open from its own dedicated player button, separate from the transcript');

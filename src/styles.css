@@ -1405,6 +1405,10 @@ button:disabled{cursor:not-allowed}
 /* Pair each complete Spanish turn with its exact Arabic counterpart in the same two-cell row. */
 .transcript-pair.transcript-paired-rows{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;direction:ltr!important;overflow:hidden;}
 .transcript-paired-rows>.transcript-row{min-width:0;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch;gap:0;border:1px solid #eee7dc;border-bottom:0;border-radius:0;background:#fff;direction:ltr;}
+.transcript-cue{display:inline;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:inherit;text-decoration:underline dotted;text-decoration-color:#c39b60;text-underline-offset:3px;cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+.transcript-cue:hover,.transcript-cue:focus-visible{background:#f7edd9;outline:2px solid #d7b878;outline-offset:1px;}
+.transcript-cue.is-active{border-radius:4px;background:#f6e7be;color:#6f4215;text-decoration:none;box-shadow:0 0 0 2px #f6e7be;}
+[lang="ar"] .transcript-cue.is-active{color:#6f4215;}
 .transcript-paired-rows>.transcript-row:last-child{border-bottom:1px solid #eee7dc;}
 .transcript-paired-rows>.transcript-row>p{min-width:0;max-width:100%;height:100%;margin:0;padding:9px 11px;border:0;border-radius:0;background:#fff;color:#35302a;font-size:15px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;}
 .transcript-paired-rows>.transcript-row>p[lang="es"]{grid-column:1;direction:ltr;text-align:left;border-right:1px solid #eee7dc;unicode-bidi:isolate;}
