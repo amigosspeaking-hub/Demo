@@ -224,3 +224,16 @@
 .bidi-select-trigger:focus-visible{outline-color:#bd655d;}
 .bidi-select-menu>button:hover,.bidi-select-menu>button:focus-visible,.bidi-select-menu>button[aria-selected="true"]{background:#fff4db;color:#781925;}
 .bidi-select-menu>button>svg{color:#a51e2d;}
+
+/* The general mobile reading gutter is for normal pages, not the edge-to-edge listening canvas. */
+@media (max-width: 650px) {
+  .page-content.page-content-listening { padding-inline: 0; }
+  .page-content-listening .spanish-sound-page { gap: 12px; padding: 0; border-radius: 0; background: none; }
+  .page-content-listening .book-listening-library .listening-station {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
