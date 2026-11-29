@@ -19,6 +19,7 @@ import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUti
 import { timedTranscriptCues } from './data/timedTranscripts.js';
 import { grammarVisuals } from './data/grammarVisuals.js';
 import './components/direct-reader.css';
+import BookPracticePage from './components/BookPracticePage.jsx';
 import {
   ArrowLeft, ArrowRight, AudioLines, Award, BookOpen, Bookmark, CalendarDays, Captions, Check, CheckCircle2, ChevronLeft,
   CircleHelp, Clock3, ChevronDown, Gamepad2, GraduationCap, Headphones, House, Lightbulb, ListChecks, Pause,
@@ -88,6 +89,7 @@ const navGroups = [
     { id: 'games', label: 'الألعاب', icon: Gamepad2 },
   ] },
   { label: 'مراجعة الكتاب', items: [
+    { id: 'book-practice', label: 'تدريبات الكتاب', icon: ListChecks },
     { id: 'flashcards', label: 'بطاقات المراجعة', icon: Bookmark },
     { id: 'quiz', label: 'كويزات الكتاب', icon: CircleHelp },
     { id: 'exam', label: 'امتحانات الكتاب', icon: Award },
@@ -2108,6 +2110,7 @@ function App() {
     if (active === 'listening') return <ListeningPage stage={selectedStage} focusLessonId={focusLessonId}/>;
     if (active === 'speaking') return <SpeakingPage stage={selectedStage} focusLessonId={focusLessonId}/>;
     if (active === 'games') return <GamesPage stage={selectedStage} focusLessonId={focusLessonId} addXp={amount => setXp(value => value + amount)}/>;
+    if (active === 'book-practice') return <BookPracticePage/>;
     if (active === 'quiz') return <LearningFlow key={`quiz-${selectedStage}-${focusLessonId || 'all'}`} stage={selectedStage} focusLessonId={focusLessonId} onNavigate={setActive} onFinish={amount => setXp(value => value + amount)}/>;
     if (active === 'exam') return <LearningFlow key={`exam-${selectedStage}-${focusLessonId || 'all'}`} stage={selectedStage} focusLessonId={focusLessonId} onNavigate={setActive} exam onFinish={amount => setXp(value => value + amount)}/>;
     if (active === 'flashcards') return <FlashcardsPage key={selectedStage} stage={selectedStage} savedWords={savedWords} customCards={customCards} onSaveWord={toggleWord} onAddCustomCard={addCustomStudyCard} onImportFile={importStudyFile}/>;
