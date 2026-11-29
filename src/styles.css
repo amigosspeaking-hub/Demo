@@ -2592,3 +2592,7 @@ html,body,#root,.app-shell{width:100%;max-width:100%;min-width:0;}
 @container grammarGuide (max-width:520px){.grammar-focus-grid{grid-template-columns:minmax(0,1fr);gap:8px}.grammar-example-row{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;padding:9px}.grammar-example-row>b,.grammar-example-row>span[lang="ar"]{min-width:0;overflow-wrap:anywhere;}}
 @container grammarGuide (max-width:380px){.grammar-example-row{grid-template-columns:20px minmax(0,1fr) 32px;}.grammar-example-row>span[lang="ar"]{grid-column:2;grid-row:2;}.grammar-example-row>button{grid-column:3;grid-row:1/3;}}
 @container grammarVisual (max-width:480px){.grammar-visual-content{grid-template-columns:minmax(0,1fr);}.grammar-visual-content>.grammar-card-art{min-height:150px;aspect-ratio:1.8;}.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}}
+/* The app is the viewport root, including when the preview host gives #root a narrower intrinsic width. */
+body{min-width:280px;}
+#root{width:100vw;max-width:100vw;min-width:0;}
+@media(max-width:760px){.main-area{width:100vw;max-width:100vw;margin-inline-start:0;}.page-content{width:100%;max-width:100%;}}
