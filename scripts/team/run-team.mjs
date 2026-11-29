@@ -11,6 +11,7 @@ const jobs = [
   { name: 'Vocabulary example relevance auditor', command: node, args: ['scripts/team/vocabulary-example-audit.mjs'] },
   { name: 'Sections and responsive system', command: node, args: ['scripts/team/section-system.mjs'] },
   { name: 'Arcade systems auditor', command: node, args: ['scripts/team/arcade-system.mjs'] },
+  { name: 'Study deck and progress checks', command: node, args: ['scripts/team/study-progress.mjs'] },
   { name: 'Book asset auditor', command: 'npm', args: ['run', 'materials:check'] },
   { name: 'Quality and content QA', command: 'npm', args: ['run', 'quality:check'] },
   { name: 'Production build', command: 'npm', args: ['run', 'build'] },

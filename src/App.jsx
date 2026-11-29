@@ -7,6 +7,8 @@ import { lessonStories } from './data/stories.js';
 import { lessonSentenceBanks } from './data/sentences.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample } from './data/vocabularyUtils.js';
 import { compareSpanishReading } from './data/speechPractice.js';
+import { buildLevelCards, createCustomCard, getStudyCards, mergeStudyData, parseStudyDeck, serializeStudyDeck } from './data/studyDeck.js';
+import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStudyDuration, achievementProgress, localDayKey } from './data/progressUtils.js';
 import { courseBookMaterials } from './data/courseMaterials.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
@@ -16,7 +18,7 @@ import {
   ArrowLeft, ArrowRight, AudioLines, Award, BookOpen, Bookmark, CalendarDays, Captions, Check, CheckCircle2, ChevronLeft,
   CircleHelp, Clock3, ChevronDown, Gamepad2, GraduationCap, Headphones, House, Lightbulb, ListChecks, Pause,
   LockKeyhole, MoreHorizontal, Play, Search, Settings2,
-  Sparkles, Target, Trophy, Volume2, X, Zap, Heart, Mic, RotateCcw, Timer, Shuffle
+  Sparkles, Target, Trophy, Volume2, X, Zap, Heart, Mic, RotateCcw, Timer, Shuffle, Download, Upload, Plus
 } from 'lucide-react';
 
 const levels = [
@@ -92,7 +94,17 @@ const mobileNavItems = [
 ];
 
 function readSaved() {
-  try { return JSON.parse(localStorage.getItem('hola-progress') || '{}'); } catch { return {}; }
+  try {
+    const value = JSON.parse(localStorage.getItem('hola-progress') || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
+
+function normalizeWordKey(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+}
+function isSavedWord(savedWords, value) {
+  return (Array.isArray(savedWords) ? savedWords : []).some(item => normalizeWordKey(typeof item === 'string' ? item : item?.word || item?.spanish) === normalizeWordKey(value));
 }
 
 function speakSpanish(text) {
@@ -116,7 +128,7 @@ function speakSpanish(text) {
 
 function Sidebar({ active, onNavigate, streak, onProfile, displayName = 'متعلم', selectedStage = 'A1.1' }) {
   return <aside className="sidebar">
-    <div className="brand"><div className="brand-mark"><span>¡</span></div><div><b>Hola<span className="brand-dot">.</span></b><small>الإسباني بالمصري</small></div></div>
+    <div className="brand"><div className="brand-mark"><span>¡</span></div><div><b>Hola<span className="brand-dot">.</span></b><small>Instituto Amigos</small></div></div>
     <nav className="side-nav" aria-label="التنقل الرئيسي">
       {navGroups.map(group => <div className="side-nav-group" key={group.label}>
         <div className="side-label">{group.label}</div>
@@ -124,6 +136,7 @@ function Sidebar({ active, onNavigate, streak, onProfile, displayName = 'متع�
       </div>)}
     </nav>
     <div className="side-spacer" />
+    <div className="side-streak"><div className="streak-icon">🔥</div><div><b>{streak} {streak === 1 ? 'يوم استريك' : 'أيام استريك'}</b><span>{streak ? 'حافظ على وقتك النشط يوميًا' : 'ابدأ بدقيقة نشاط النهارده'}</span></div></div>
     <button className="profile-mini" onClick={onProfile}><div className="avatar">{displayName.slice(0,1) || 'م'}</div><div className="profile-copy"><b>{displayName}</b><span>المستوى {selectedStage} · الملف الشخصي</span></div><MoreHorizontal size={19} /></button>
   </aside>;
 }
@@ -284,10 +297,10 @@ function PathPage({ onOpenLesson, onOpenActivity, selectedStage = 'A1.1', comple
   </div>;
 }
 
-function WordsPage({ stage, savedWords, onSaveWord }) {
+function WordsPage({ stage, savedWords, customCards = [], onSaveWord }) {
   const [filter, setFilter] = useState('الكل');
   const [query, setQuery] = useState('');
-  const words = currentLessons(stage).flatMap(lesson => {
+  const words = levelLessons(stage).flatMap(lesson => {
     const examples = buildVocabularyExamples(lesson, grammarGuides[lesson.id], lessonStories[lesson.id], lessonSentenceBanks[lesson.id]);
     return lesson.words.map(word => {
       const relatedExample = findRelatedVocabularyExample(word, examples);
@@ -297,19 +310,24 @@ function WordsPage({ stage, savedWords, onSaveWord }) {
         example: relatedExample?.es || '',
         exampleArabic: relatedExample?.ar || '',
         exampleSource: relatedExample?.source || '',
+        source: 'level',
       };
     });
   });
+  const builtInKeys = new Set(words.map(word => normalizeWordKey(word.es)));
+  const personalWords = (customCards || []).filter(card => !builtInKeys.has(normalizeWordKey(card.spanish)))
+    .map(card => ({ es: card.spanish, ar: card.arabic, example: card.example || '', exampleArabic: card.exampleTranslation || '', lesson: 'إضافة شخصية', exampleSource: 'custom', source: 'custom' }));
+  words.push(...personalWords);
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
   const normalizedQuery = normalize(query.trim());
   const shown = words.filter(word => {
-    const matchesFilter = filter !== 'المحفوظة' || savedWords.includes(word.es);
+    const matchesFilter = filter !== 'المحفوظة' || isSavedWord(savedWords, word.es);
     const searchableText = normalize(`${word.es} ${word.ar} ${word.lesson} ${word.example} ${word.exampleArabic}`);
     return matchesFilter && (!normalizedQuery || searchableText.includes(normalizedQuery));
   });
-  const savedInLevel = new Set(words.filter(word => savedWords.includes(word.es)).map(word => word.es)).size;
+  const savedInLevel = new Set(words.filter(word => isSavedWord(savedWords, word.es)).map(word => normalizeWordKey(word.es))).size;
   const resetFilters = () => { setQuery(''); setFilter('الكل'); };
-  const sourceLabels = { lesson: 'مثال المحاضرة', grammar: 'مثال القاعدة', story: 'مثال من القصة', 'sentence-bank': 'من بنك الجمل' };
+  const sourceLabels = { lesson: 'مثال المحاضرة', grammar: 'مثال القاعدة', story: 'مثال من القصة', 'sentence-bank': 'من بنك الجمل', custom: 'مثال من إضافتك الشخصية' };
 
   return <div className="words-page vocab-hub">
     <section className="vocab-hero" aria-labelledby="vocab-title">
@@ -319,7 +337,7 @@ function WordsPage({ stage, savedWords, onSaveWord }) {
         <p>ابحث في كلمات دروسك واحفظ المفردات التي تريد مراجعتها. تظهر الأمثلة فقط عندما ترتبط بالكلمة من محتوى الدرس.</p>
       </div>
       <div className="vocab-summary" aria-label={`مفردات ${stage}`}>
-        <div className="vocab-summary-total"><span>مفردات المستوى</span><div><b>{words.length}</b><small>كلمة</small></div></div>
+        <div className="vocab-summary-total"><span>مفردات المستوى {stage.startsWith('A2') ? 'A2' : 'A1'}</span><div><b>{words.length}</b><small>كلمة</small></div></div>
         <div className="vocab-summary-saved"><span>محفوظة</span><div><b>{savedInLevel}</b><Bookmark size={16} aria-hidden="true"/></div></div>
       </div>
     </section>
@@ -342,10 +360,10 @@ function WordsPage({ stage, savedWords, onSaveWord }) {
 
     <section className="vocab-grid" aria-label="مفردات المستوى">
       {shown.length ? shown.map(word => {
-        const isSaved = savedWords.includes(word.es);
+        const isSaved = isSavedWord(savedWords, word.es);
         return <article key={`${word.lesson}-${word.es}`} className={`vocab-card${isSaved ? ' saved' : ''}`}>
           <header className="vocab-card-head">
-            <span className="vocab-source" dir="rtl">{stage} <span aria-hidden="true">·</span> <bdi lang="es" dir="ltr">{word.lesson.replace(/^A[12](?:\.\d)? · /, '')}</bdi></span>
+            <span className="vocab-source" dir="rtl">{word.source === 'custom' ? 'إضافة شخصية' : <>{stage} <span aria-hidden="true">·</span> <bdi lang="es" dir="ltr">{word.lesson.replace(/^A[12](?:\.\d)? · /, '')}</bdi></>}</span>
             <button type="button" className="vocab-save" onClick={() => onSaveWord(word.es)} aria-label={isSaved ? `إزالة ${word.es} من المحفوظة` : `حفظ ${word.es}`} aria-pressed={isSaved} title={isSaved ? 'إزالة من المحفوظة' : 'حفظ الكلمة'}><Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true"/></button>
           </header>
           <div className="vocab-card-main">
@@ -372,13 +390,40 @@ function WordsPage({ stage, savedWords, onSaveWord }) {
     </section>
   </div>;
 }
-function ProgressPage({ xp, doneLessons, savedWords, selectedStage }) {
-  const achievements = [
-    { icon: '📚', title: 'أول خمس محاضرات', desc: 'كمّل خمس محاضرات من الكورس', count: `${Math.min(doneLessons, 5)} / 5`, pct: Math.min(doneLessons / 5 * 100, 100), tone: 'green' },
-    { icon: '🔖', title: 'قاموسك الشخصي', desc: 'احفظ عشر كلمات للمراجعة', count: `${Math.min(savedWords.length, 10)} / 10`, pct: Math.min(savedWords.length / 10 * 100, 100), tone: 'orange' },
-    { icon: '⚡', title: 'نقاط الخبرة', desc: 'اجمع ١٠٠ نقطة من التدريب', count: `${Math.min(xp, 100)} / 100`, pct: Math.min(xp, 100), tone: 'purple' },
-  ];
-  return <div className="progress-page"><div className="progress-intro"><span className="eyebrow"><Trophy size={15}/> تقدمك المسجّل</span><h2>كل تدريب بيتحسب هنا</h2><p>الأرقام دي من الأنشطة المكتملة على جهازك.</p></div><div className="progress-summary"><div className="summary-big"><span className="summary-icon">⚡</span><b>{xp}</b><span>نقطة خبرة</span></div><div className="summary-big"><span className="summary-icon">📖</span><b>{doneLessons}</b><span>محاضرة مكتملة</span></div><div className="summary-big"><span className="summary-icon">🔖</span><b>{savedWords.length}</b><span>كلمة محفوظة</span></div><div className="summary-big"><span className="summary-icon">🎓</span><b>{selectedStage}</b><span>المستوى الحالي</span></div></div><div className="achievement-heading"><h3>أهدافك القادمة</h3><span>تتحدّث مع تقدمك</span></div><div className="achievement-list">{achievements.map(item => <div key={item.title} className="achievement-card"><div className={`achievement-art ${item.tone}`}>{item.icon}</div><div className="achievement-copy"><b>{item.title}</b><span>{item.desc}</span><div className="achievement-progress"><i style={{ width: `${item.pct}%` }}/></div></div><span className="achievement-count">{item.count}</span></div>)}</div></div>;
+function ProgressPage({ xp, doneLessons, savedWords, selectedStage, studyStats }) {
+  const streak = currentDailyStreak(studyStats.activeDays);
+  const todaySeconds = studyStats.dailySeconds[localDayKey()] || 0;
+  const achievements = achievementProgress({
+    xp,
+    doneLessons,
+    savedCount: savedWords.length,
+    totalSeconds: studyStats.totalSeconds,
+    activeDays: studyStats.activeDays.length,
+    streak,
+  });
+  const earnedCount = achievements.filter(item => item.earned).length;
+  return <div className="progress-page achievement-dashboard">
+    <section className="progress-intro achievement-hero">
+      <span className="eyebrow"><Trophy size={17}/> إنجازاتك في التعلّم</span>
+      <h2>كل خطوة صغيرة بتفرق</h2>
+      <p>نقيس وقت وجودك النشط، أيام المذاكرة، الدروس والبطاقات التي أنجزتها على هذا الجهاز.</p>
+      <div className="achievement-hero-badge"><span>🏆</span><b>{earnedCount} / {achievements.length}</b><small>إنجازات مكتملة</small></div>
+    </section>
+    <div className="progress-summary achievement-summary">
+      <div className="summary-big"><span className="summary-icon">🔥</span><b>{streak}</b><span>يوم استريك متتالٍ</span></div>
+      <div className="summary-big"><span className="summary-icon">⏱️</span><b>{formatStudyDuration(studyStats.totalSeconds)}</b><span>وقت استخدام نشط</span></div>
+      <div className="summary-big"><span className="summary-icon">📚</span><b>{doneLessons}</b><span>محاضرة مكتملة</span></div>
+      <div className="summary-big"><span className="summary-icon">🔖</span><b>{savedWords.length}</b><span>بطاقة محفوظة</span></div>
+    </div>
+    <section className="today-focus" aria-label="نشاط اليوم">
+      <span className="today-focus-icon">🌱</span><div><b>نشاطك النهارده</b><span>{formatStudyDuration(todaySeconds)} من التعلّم النشط · الاستريك يبدأ بعد دقيقة استخدام</span></div><strong>{Math.min(100, Math.floor(todaySeconds / 60 * 100))}٪</strong>
+      <div className="today-progress"><i style={{ width: `${Math.min(100, Math.floor(todaySeconds / 60 * 100))}%` }}/></div>
+    </section>
+    <div className="achievement-heading"><h3>رحلة إنجازاتك</h3><span>{earnedCount ? `فتحت ${earnedCount} إنجازات — كمل!` : 'ابدأ بأول خطوة، وكل إنجاز له هدف واضح'}</span></div>
+    <div className="achievement-list achievement-grid">{achievements.map(item => <article key={item.id} className={`achievement-card ${item.earned ? 'is-earned' : ''}`}>
+      <div className={`achievement-art ${item.tone}`}>{item.icon}</div><div className="achievement-copy"><b>{item.title}</b><span>{item.description}</span><div className="achievement-progress"><i style={{ width: `${item.percent}%` }}/></div></div><span className="achievement-count">{item.earned ? 'مكتمل' : item.count}</span>
+    </article>)}</div>
+  </div>;
 }
 function courseForLesson(id) {
   const match = /^(A1|A2)-(\d+)$/.exec(id || '');
@@ -489,7 +534,7 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
       <div className="lesson-example"><span>💬 مثال الدرس</span><b lang="es">{config.example}</b><small>{config.translation}</small></div>
       <BookLessonMaterials lessonId={lessonId}/>
       {reader && <button className="book-reader-launch" type="button" onClick={() => setReaderOpen(true)}><span className="book-reader-launch-icon"><BookOpen size={19}/></span><span><b>افتح صفحات الكتاب في القارئ</b><small>{reader.unit} · صفحات وأنشطة الوحدة الأصلية فقط</small></span><ArrowLeft size={17}/></button>}
-      <button className="save-in-lesson" onClick={() => onSaveWord(current.es)}><Bookmark size={16} fill={savedWords.includes(current.es) ? 'currentColor' : 'none'}/>{savedWords.includes(current.es) ? 'اتحفظت في قاموسك' : 'احفظ الكلمة'}</button>
+      <button className="save-in-lesson" onClick={() => onSaveWord(current.es)}><Bookmark size={16} fill={isSavedWord(savedWords, current.es) ? 'currentColor' : 'none'}/>{isSavedWord(savedWords, current.es) ? 'اتحفظت في قاموسك' : 'احفظ الكلمة'}</button>
     </> : <>
       <div className="lesson-step-label">{sourceQuiz ? 'سؤال من تمارين الكتاب الأصلي' : 'الأنشطة الأصلية للمحاضرة'}</div><div className="quiz-finish-icon">{sourceQuiz ? '🎯' : '📖'}</div><h2 id="lesson-title">{sourceQuiz ? 'اختبر فهمك' : 'كمّل التدريب من صفحات الكتاب'}</h2>
       {sourceQuiz ? <><p className="quiz-finish-question"><BidiText>{sourceQuiz.prompt}</BidiText></p><div className="modal-quiz-answers">{sourceQuizOptions.map(option => <button key={option} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} className={`${answer === option ? (option === sourceQuiz.correct ? 'correct' : 'wrong') : ''} ${answer !== null && option === sourceQuiz.correct ? 'correct' : ''}`} onClick={() => setAnswer(option)}><BidiText>{option}</BidiText>{answer === option && option === sourceQuiz.correct && <Check size={16}/>}</button>)}</div>{answer !== null && <div className={`quiz-feedback ${quizPassed ? 'good' : 'try-again'}`}>{quizPassed ? 'إجابة صحيحة — ممتاز!' : <>راجع الإجابة الصحيحة: <BidiText>{sourceQuiz.correct}</BidiText></>}<small><ListeningExplanation text={sourceQuiz.explanation}/></small></div>}</> : <><p className="quiz-finish-question">مافيش بنك أسئلة رقمي أصلي لهذه الوحدة؛ افتح ملف المحاضرة واستخدم التدريبات التفاعلية الموجودة فيه.</p><button className="primary-button" onClick={() => setReaderOpen(true)} disabled={!reader}>افتح تدريبات الوحدة الأصلية <BookOpen size={16}/></button></>}
@@ -529,6 +574,10 @@ function currentLessons(stage = 'A1.1') {
     const n = Number(id.split('-')[1]);
     return n >= from && n <= to;
   }).map(([id, lesson]) => ({ id, ...lesson }));
+}
+function levelLessons(stage = 'A1.1') {
+  const prefix = stage.startsWith('A2') ? 'A2-' : 'A1-';
+  return Object.entries(lessonLibrary).filter(([id]) => id.startsWith(prefix)).map(([id, lesson]) => ({ id, ...lesson }));
 }
 function questionPool(stage, onlyLessonId) {
   const stageLessons = currentLessons(stage);
@@ -606,18 +655,111 @@ function textDirectionFromContent(text = '') {
   return 'ltr';
 }
 function BidiSelect({ value, onChange, options, disabled = false, ariaLabel, className = '' }) {
-  const selected = options.find(option => String(option.value) === String(value)) || options[0];
+  const selectedIndex = Math.max(0, options.findIndex(option => String(option.value) === String(value)));
+  const selected = options[selectedIndex];
   const direction = textDirectionFromContent(selected?.label);
-  return <select className={className} value={value} onChange={onChange} disabled={disabled} aria-label={ariaLabel} dir={direction} style={{ direction }}>
-    {options.map(option => {
-      const optionDirection = textDirectionFromContent(option.label);
-      return <option key={option.value} value={option.value} dir={optionDirection} style={{ direction: optionDirection }}>{option.label}</option>;
-    })}
-  </select>;
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(selectedIndex);
+  const [menuPosition, setMenuPosition] = useState(null);
+  const pickerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const optionRefs = useRef([]);
+  useEffect(() => { setActiveIndex(selectedIndex); }, [selectedIndex]);
+  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
+  useEffect(() => {
+    if (!open) { setMenuPosition(null); return undefined; }
+    const placeMenu = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const maxAllowed = Math.min(300, window.innerHeight * 0.58);
+      const below = window.innerHeight - rect.bottom - 12;
+      const above = rect.top - 12;
+      const openAbove = below < Math.min(190, maxAllowed) && above > below;
+      const available = openAbove ? above : below;
+      const maxHeight = Math.max(80, Math.min(maxAllowed, available - 8));
+      const width = Math.min(rect.width, window.innerWidth - 24);
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      const top = openAbove ? Math.max(8, rect.top - maxHeight - 7) : Math.min(window.innerHeight - maxHeight - 8, rect.bottom + 7);
+      setMenuPosition(previous => previous && previous.top === top && previous.left === left && previous.width === width && previous.maxHeight === maxHeight
+        ? previous
+        : { position: 'fixed', top, left, width, maxHeight });
+    };
+    placeMenu();
+    window.addEventListener('resize', placeMenu);
+    window.addEventListener('scroll', placeMenu, true);
+    return () => { window.removeEventListener('resize', placeMenu); window.removeEventListener('scroll', placeMenu, true); };
+  }, [open, options.length]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOutside = event => { if (!pickerRef.current?.contains(event.target)) setOpen(false); };
+    const closeOnFocusOutside = event => { if (!pickerRef.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOnFocusOutside);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOnFocusOutside);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (!open || !menuPosition) return;
+    const option = optionRefs.current[activeIndex];
+    option?.focus();
+    option?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activeIndex, Boolean(menuPosition)]);
+  function openAt(index = selectedIndex) {
+    if (disabled || !options.length) return;
+    setActiveIndex(Math.max(0, Math.min(options.length - 1, index)));
+    setOpen(true);
+  }
+  function closePicker(restoreFocus = false) {
+    setOpen(false);
+    if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }
+  function chooseOption(index) {
+    const option = options[index];
+    if (!option) return;
+    onChange?.({ target: { value: String(option.value) } });
+    closePicker(true);
+  }
+  function handleTriggerKeyDown(event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (open) setActiveIndex(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
+      else openAt(event.key === 'ArrowUp' ? selectedIndex - 1 : selectedIndex);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (open) chooseOption(activeIndex); else openAt();
+    } else if (event.key === 'Home') { event.preventDefault(); if (open) setActiveIndex(0); else openAt(0); }
+    else if (event.key === 'End') { event.preventDefault(); if (open) setActiveIndex(options.length - 1); else openAt(options.length - 1); }
+    else if (event.key === 'Escape' && open) { event.preventDefault(); closePicker(true); }
+  }
+  function handleOptionKeyDown(event, index) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
+    } else if (event.key === 'Home') { event.preventDefault(); setActiveIndex(0); }
+    else if (event.key === 'End') { event.preventDefault(); setActiveIndex(options.length - 1); }
+    else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseOption(index); }
+    else if (event.key === 'Escape') { event.preventDefault(); closePicker(true); }
+  }
+  return <div className={`bidi-select ${open ? 'is-open' : ''} ${className}`.trim()} ref={pickerRef}>
+    <button ref={triggerRef} type="button" className="bidi-select-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel} dir={direction} disabled={disabled || !options.length} onClick={() => open ? closePicker() : openAt()} onKeyDown={handleTriggerKeyDown}>
+      <span>{selected?.label || 'اختار من القائمة'}</span><ChevronDown size={17} aria-hidden="true"/>
+    </button>
+    {open && menuPosition && <div className="bidi-select-menu" style={menuPosition} role="listbox" aria-label={ariaLabel || selected?.label || 'اختيار'}>
+      {options.map((option, index) => {
+        const optionDirection = textDirectionFromContent(option.label);
+        const isSelected = String(option.value) === String(selected?.value);
+        return <button ref={element => { optionRefs.current[index] = element; }} type="button" role="option" aria-selected={isSelected} tabIndex={activeIndex === index ? 0 : -1} key={option.value} dir={optionDirection} onFocus={() => setActiveIndex(index)} onKeyDown={event => handleOptionKeyDown(event, index)} onClick={() => chooseOption(index)}>
+          <span>{option.label}</span>{isSelected && <Check size={16} aria-hidden="true"/>}
+        </button>;
+      })}
+    </div>}
+  </div>;
 }
 function CourseSelect({ value, onChange, label = 'المستوى' }) {
   const options = courseOptions.map(stage => ({ value: stage, label: stage }));
-  return <label className="course-select"><span>{label}</span><BidiSelect value={value} onChange={event => onChange(event.target.value)} options={options}/></label>;
+  return <div className="course-select"><span>{label}</span><BidiSelect value={value} onChange={event => onChange(event.target.value)} options={options} ariaLabel={label}/></div>;
 }
 function ProfilePage({ selectedStage, onSelectStage, displayName, onChangeName, xp, doneLessons }) {
   return <div className="profile-page">
@@ -772,7 +914,7 @@ function BookLessonMaterials({ lessonId, mode = 'lesson' }) {
   }
   return <section className={`book-material-card ${mode === 'listening' ? 'book-listening-card' : ''}`} aria-label="مواد الدرس من الكتاب">
     <div className="book-material-heading"><span className="book-material-icon"><BookOpen size={17}/></span><div><span className="book-material-kicker">{mode === 'listening' ? 'استماع من الكتاب' : 'مادة المحاضرة'}</span><h3 lang="es" dir="ltr">{material.title}</h3><small>{material.book} · {material.unit}</small></div></div>
-    <div className="book-material-selectors"><label><span>المقطع الصوتي</span><BidiSelect value={trackIndex} onChange={selectTrack} options={material.tracks.map((item, index) => ({ value: index, label: `${item.title} · ${item.id}${item.variant === 'alternativa' ? ' (alternativa)' : ''}` }))}/></label><label><span>صفحة الكتاب</span><BidiSelect value={pageIndex} onChange={event => setPageIndex(Number(event.target.value))} options={material.pages.map((item, index) => ({ value: index, label: `صفحة ${item.page}` }))}/></label></div>
+    <div className="book-material-selectors"><div><span>المقطع الصوتي</span><BidiSelect value={trackIndex} onChange={selectTrack} options={material.tracks.map((item, index) => ({ value: index, label: `${item.title} · ${item.id}${item.variant === 'alternativa' ? ' (alternativa)' : ''}` }))} ariaLabel="اختيار المقطع الصوتي"/></div><div><span>صفحة الكتاب</span><BidiSelect value={pageIndex} onChange={event => setPageIndex(Number(event.target.value))} options={material.pages.map((item, index) => ({ value: index, label: `صفحة ${item.page}` }))} ariaLabel="اختيار صفحة الكتاب"/></div></div>
     {page && <figure className="book-page-preview"><img src={page.src} alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="lazy"/><figcaption>صفحة {page.page} · {material.book}</figcaption></figure>}
     {track && <BookAudioPlayer key={track.src} track={track}/>}
     {originalTrack && <>
@@ -824,7 +966,7 @@ function OriginalBookActivityFlow({ stage, exam = false, focusLessonId, onNaviga
   useEffect(() => { setLessonId(lessons.some(item => item.id === focusLessonId) ? focusLessonId : lessons[0]?.id || ''); }, [stage, focusLessonId]);
   const lesson = lessons.find(item => item.id === lessonId) || lessons[0];
   return <div className="original-book-activity-flow no-page-activity-flow">
-    <section className="course-page-intro assessment-intro"><span className="eyebrow">{exam ? <Award size={15}/> : <CircleHelp size={15}/>} {exam ? 'الامتحان الختامي' : 'تدريب Quiz'} · {stage}</span><h2>{exam ? `امتحان ${stage}` : `كويز ${stage}`}</h2><p>مساحة تقييم مستقلة: بنستخدم الأسئلة الرقمية الموثّقة فقط، من غير صور صفحات أو قارئ كتاب داخل الأداة.</p><label className="course-select"><span>اختار المحاضرة</span><BidiSelect value={lesson?.id || ''} onChange={event => setLessonId(event.target.value)} options={lessons.map(item => ({ value: item.id, label: item.heading }))}/></label></section>
+    <section className="course-page-intro assessment-intro"><span className="eyebrow">{exam ? <Award size={15}/> : <CircleHelp size={15}/>} {exam ? 'الامتحان الختامي' : 'تدريب Quiz'} · {stage}</span><h2>{exam ? `امتحان ${stage}` : `كويز ${stage}`}</h2><p>مساحة تقييم مستقلة: بنستخدم الأسئلة الرقمية الموثّقة فقط، من غير صور صفحات أو قارئ كتاب داخل الأداة.</p><div className="course-select"><span>اختار المحاضرة</span><BidiSelect value={lesson?.id || ''} onChange={event => setLessonId(event.target.value)} options={lessons.map(item => ({ value: item.id, label: item.heading }))} ariaLabel="اختيار المحاضرة"/></div></section>
     <section className="activity-source-empty assessment-empty" aria-live="polite"><div className="activity-source-empty-icon">{exam ? <Award size={26}/> : <CircleHelp size={26}/>}</div><span className="eyebrow">{lesson?.heading.replace(/^A[12](?:\.\d)? · /, '')}</span><h3>{exam ? 'نموذج الامتحان غير متاح رقميًا بعد' : 'بنك الأسئلة غير متاح رقميًا بعد'}</h3><p>محتوى الأسئلة الأصلي للمستوى {stage} غير موجود بصيغة رقمية موثّقة في المشروع. لن نعرض صفحات الكتاب هنا أو ننشئ أسئلة بديلة وننسبها إليه.</p><span className="activity-source-status"><CheckCircle2 size={17}/> مصدر موثّق فقط · دون محتوى مخمّن</span><div className="assessment-alternatives"><span>تقدر تراجع نفس المحاضرة بأدوات تفاعلية مستقلة:</span><button type="button" onClick={() => onNavigate?.('grammar')}><BookOpen size={18}/> مراجعة القاعدة</button><button type="button" onClick={() => onNavigate?.('flashcards')}><Bookmark size={18}/> بطاقات المفردات</button><button type="button" onClick={() => onNavigate?.('games')}><Gamepad2 size={18}/> ألعاب المحاضرة</button></div></section>
   </div>;
 }
@@ -1227,7 +1369,7 @@ function NativeA1LearningFlow({ stage, exam = false, onFinish, focusLessonId }) 
   const elapsedSeconds = exam ? Math.max(0, (model?.minutes || 60) * 60 - seconds) : 0;
   return <div className="learning-flow">
     <section className="course-page-intro"><span className="eyebrow">{exam ? <Award size={15}/> : <CircleHelp size={15}/>} {exam ? 'اختبار من ملف الكتاب' : 'تدريب من ملف الكتاب'}</span><h2>{exam ? `امتحان ${stage}` : `Quiz · ${stage}`}</h2><p>{exam ? started ? `النموذج: ${model?.ar || 'مراجعة المرحلة'} · الامتحان شغّال دلوقتي.` : 'اختار نموذج الامتحان واستعد؛ المؤقّت مش هيبدأ غير لما تضغط «ابدأ الامتحان».' : 'الأسئلة مأخوذة من بنك التمارين وأسئلة الاستماع الأصلية للكتاب، بدون أمثلة مُضافة من مكتبة الدروس.'}</p>
-      {!finished && (!exam || !started) && <div className="native-learning-selectors">{!exam && <label className="course-select"><span>نطاق الأسئلة</span><BidiSelect value={lessonId} onChange={event => { const nextId = event.target.value; setLessonId(nextId); restart(nextId); }} options={[{ value: 'all', label: `كل وحدات ${stage}` }, ...lessons.map(lesson => ({ value: lesson.id, label: lesson.heading }))]}/></label>}{exam && models.length > 0 && <label className="course-select"><span>نموذج الامتحان من الكتاب</span><BidiSelect value={modelKey} onChange={event => setModelKey(event.target.value)} options={models.map(item => ({ value: item.k, label: `${item.ar} · ${item.n} سؤال` }))}/></label>}</div>}
+      {!finished && (!exam || !started) && <div className="native-learning-selectors">{!exam && <div className="course-select"><span>نطاق الأسئلة</span><BidiSelect value={lessonId} onChange={event => { const nextId = event.target.value; setLessonId(nextId); restart(nextId); }} options={[{ value: 'all', label: `كل وحدات ${stage}` }, ...lessons.map(lesson => ({ value: lesson.id, label: lesson.heading }))]} ariaLabel="نطاق الأسئلة"/></div>}{exam && models.length > 0 && <div className="course-select"><span>نموذج الامتحان من الكتاب</span><BidiSelect value={modelKey} onChange={event => setModelKey(event.target.value)} options={models.map(item => ({ value: item.k, label: `${item.ar} · ${item.n} سؤال` }))} ariaLabel="نموذج الامتحان من الكتاب"/></div>}</div>}
     </section>
     {exam && !started && !finished ? <ExamStartPanel stage={stage} model={model} questionCount={amount} availableCount={pool.length} onStart={() => restart(lessonId, modelKey, true)}/> : finished ? <section className="flow-result"><div className="result-medal">{percentage >= 70 ? '🏆' : '📘'}</div><span className="eyebrow">{exam ? 'نتيجة الامتحان' : 'نتيجة التدريب'}</span><h3>{score} / {questions.length} إجابات صحيحة</h3>{exam && <div className="exam-result-grid"><div><b>{percentage}٪</b><span>نسبة الصح</span></div><div><b>{answeredCount}</b><span>اتجاوب</span></div><div><b>{unansweredCount}</b><span>من غير إجابة</span></div><div><b>{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, '0')}</b><span>الوقت المستخدم</span></div></div>}<p>{percentage >= 70 ? 'ممتاز! دي إجابتك على أسئلة الكتاب الأصلية.' : 'راجع المحاضرة والتسجيل المرتبط بالسؤال، وبعدها جرّب تاني.'}</p><div className="result-progress"><i style={{ width: `${percentage}%` }} /></div>{exam && <details className="exam-review"><summary>مراجعة الإجابات بعد التسليم</summary><div className="exam-review-list">{questions.map((reviewItem, reviewIndex) => { const submitted = responses[reviewIndex]; const isCorrect = submitted === reviewItem.correct; return <article key={`${reviewItem.prompt}-${reviewIndex}`} className={submitted == null ? 'unanswered' : isCorrect ? 'review-correct' : 'review-wrong'}><div><b>سؤال {reviewIndex + 1}</b><span>{submitted == null ? 'من غير إجابة' : isCorrect ? 'إجابة صحيحة' : 'إجابة غير صحيحة'}</span></div><p><BidiText>{reviewItem.prompt}</BidiText></p><p><span>إجابتك: </span><BidiText>{submitted ?? 'لم تجب'}</BidiText></p><p><span>الإجابة الصحيحة: </span><BidiText>{reviewItem.correct}</BidiText></p>{reviewItem.explanation && <small><ListeningExplanation text={reviewItem.explanation}/></small>}</article>; })}</div></details>}<button className="primary-button" onClick={() => restart(lessonId, modelKey, false)}><RotateCcw size={16}/>{exam ? 'محاولة جديدة' : 'ابدأ محاولة جديدة'}</button></section> : item ? <section className="flow-question-card"><div className="flow-stats"><span>{exam && <><Timer size={15}/> {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')} · </>}<Target size={15}/> سؤال {index + 1} من {questions.length}</span>{!exam && <span><CheckCircle2 size={15}/> النتيجة {score}</span>}</div><div className="flow-progress"><i style={{ width: `${(index + 1) / questions.length * 100}%` }}/></div><small className="flow-source">{item.source}</small><h3 dir={isSpanishText(item.prompt) ? 'ltr' : 'rtl'} lang={isSpanishText(item.prompt) ? 'es' : 'ar'}><BidiText>{item.prompt}</BidiText></h3>{item.audio && <audio className="native-question-audio" controls preload="none" src={item.audio} onEnded={() => setAudioPlayed(true)} onError={() => setAudioPlayed(true)}>المتصفح لا يدعم تشغيل الصوت.</audio>}{item.listening && item.audio && !audioPlayed && <small className="flow-audio-hint">اسمع التسجيل كاملًا قبل ما تجاوب.</small>}<div className="flow-options">{choices.map((option, i) => <button key={`${item.prompt}-${option}`} lang={isSpanishText(option) ? 'es' : 'ar'} dir={isSpanishText(option) ? 'ltr' : 'rtl'} disabled={answer !== null || (item.listening && item.audio && !audioPlayed)} onClick={() => answer === null && setAnswer(option)} className={exam ? answer === option ? 'exam-selected' : '' : `${answer === option ? (option === item.correct ? 'is-correct' : 'is-wrong') : ''} ${answer !== null && option === item.correct ? 'is-correct' : ''}`}><span>{['A','B','C','D'][i]}</span><BidiText>{option}</BidiText>{answer === option && (option === item.correct ? <Check size={17}/> : <X size={17}/>)}</button>)}</div>{answer !== null && !exam && <div className={`flow-feedback ${answer === item.correct ? 'good' : 'bad'}`}>{answer === item.correct ? 'إجابة صحيحة — عاش!' : <>الإجابة الصحيحة: <BidiText>{item.correct}</BidiText></>}{item.explanation && <small><ListeningExplanation text={item.explanation}/></small>}</div>}<button className="primary-button flow-next" disabled={!exam && answer === null} onClick={next}>{answer === null && exam ? index + 1 === questions.length ? 'سلّم الامتحان' : 'تخطَّ السؤال' : index + 1 === questions.length ? exam ? 'إنهاء الامتحان' : 'اعرض النتيجة' : 'السؤال التالي'} <ArrowLeft size={16}/></button></section> : <section className="empty-state">مافيش أسئلة أصلية متاحة للنطاق ده. افتح المحاضرة من خطة التعلّم عشان توصل لصفحاتها وأنشطتها الأصلية.</section>}
   </div>;
@@ -1448,56 +1590,85 @@ function GamesPage({ stage, addXp, focusLessonId }) {
     </section>
   </div>;
 }
-function FlashcardsPage({ stage, savedWords, onSaveWord }) {
-  const lessons = currentLessons(stage);
-  const [lessonId, setLessonId] = useState(lessons[0]?.id || '');
-  const [cardKind, setCardKind] = useState('words');
+function FlashcardsPage({ stage, savedWords, customCards = [], onSaveWord, onAddCustomCard, onImportFile }) {
+  const lessons = levelLessons(stage);
+  const levelCards = buildLevelCards(lessons);
+  const allCards = getStudyCards(levelCards, savedWords, customCards);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
-  const lesson = lessons.find(item => item.id === lessonId) || lessons[0];
-  const sourceStageId = lesson ? courseForLesson(lesson.id) : null;
-  const sourceStage = bookActivities.stages?.[sourceStageId];
-  const sourceUnitId = lesson ? nativeBookUnitForLesson(lesson.id) : null;
-  const unit = sourceStage?.units?.find(item => item.k === sourceUnitId);
-  const deck = sourceStage?.flash?.[sourceUnitId];
-  const allCards = cardKind === 'sentences' ? (deck?.sentences || []) : (deck?.words || []);
-  const cards = allCards.filter(item => !savedOnly || savedWords.includes(item.es));
+  const [spanishInput, setSpanishInput] = useState('');
+  const [arabicInput, setArabicInput] = useState('');
+  const [exampleInput, setExampleInput] = useState('');
+  const [exampleArabicInput, setExampleArabicInput] = useState('');
+  const [formMessage, setFormMessage] = useState('');
+  const [formError, setFormError] = useState(false);
+  const fileInput = useRef(null);
+  const cards = allCards.filter(card => !savedOnly || card.saved);
   const current = cards[index];
-  const hasNativeCards = Boolean(deck?.words?.length || deck?.sentences?.length);
-  useEffect(() => { setLessonId(currentLessons(stage)[0]?.id || ''); setIndex(0); setFlipped(false); }, [stage]);
-  useEffect(() => { setIndex(0); setFlipped(false); }, [lessonId, cardKind, savedOnly]);
-  function step(amount) { setIndex(value => (value + amount + cards.length) % cards.length); setFlipped(false); }
-  const savedCount = allCards.filter(item => savedWords.includes(item.es)).length;
+  const savedCount = allCards.filter(card => card.saved).length;
+  useEffect(() => { setIndex(0); setFlipped(false); }, [stage, savedOnly, cards.length]);
+  function step(amount) { setIndex(value => cards.length ? (value + amount + cards.length) % cards.length : 0); setFlipped(false); }
+  function addCard(event) {
+    event.preventDefault();
+    try {
+      onAddCustomCard({ spanish: spanishInput, arabic: arabicInput, example: exampleInput, exampleTranslation: exampleArabicInput });
+      setSpanishInput(''); setArabicInput(''); setExampleInput(''); setExampleArabicInput('');
+      setFormMessage('اتضافت لبطاقاتك الشخصية ودفتر الكلمات.'); setFormError(false);
+    } catch (error) { setFormMessage(error.message); setFormError(true); }
+  }
+  async function importFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try { await onImportFile(file); setFormMessage('تم استيراد البيانات ودمجها مع بطاقاتك الحالية.'); setFormError(false); }
+    catch (error) { setFormMessage(error.message || 'تعذّر استيراد الملف.'); setFormError(true); }
+    finally { event.target.value = ''; }
+  }
+  function exportCards() {
+    const content = serializeStudyDeck({ savedWords, customCards, cards: allCards });
+    const url = URL.createObjectURL(new Blob([content], { type: 'application/json;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = `amigo-${stage.startsWith('A2') ? 'A2' : 'A1'}-study-cards.json`; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return <div className="flashcards-page native-flashcards-page">
     <section className="course-page-intro native-flashcards-intro">
-      <span className="eyebrow"><Bookmark size={15}/> مفردات وجمل من ملفات الكتاب الأصلية</span>
+      <span className="eyebrow"><Bookmark size={16}/> قاموس وبطاقات المستوى كاملًا</span>
       <h2>بطاقات المراجعة</h2>
-      <p>الكلمات والجمل مترجمة من مصدر الكتاب نفسه، ومقسّمة حسب الوحدة.</p>
-      <div className="native-flashcard-selectors">
-        <label className="course-select"><span>المرحلة</span><BidiSelect value={stage} disabled options={[{ value: stage, label: stage }]}/></label>
-        <label className="course-select"><span>الوحدة</span><BidiSelect value={lesson?.id || ''} onChange={event => setLessonId(event.target.value)} options={lessons.map(item => ({ value: item.id, label: item.heading.replace(/^A[12](?:\.\d)? · /, '') }))}/></label>
+      <p>كل مفردات مستوى {stage.startsWith('A2') ? 'A2' : 'A1'} متاحة هنا مع الكلمات التي تضيفها بنفسك، بصرف النظر عن الدرس.</p>
+      <div className="native-flashcard-tabs flashcard-tools" role="group" aria-label="تصفية بطاقات المراجعة">
+        <button type="button" className={!savedOnly ? 'selected' : ''} aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>كل بطاقات المستوى ({allCards.length})</button>
+        <button type="button" className={savedOnly ? 'selected' : ''} aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>المحفوظة ({savedCount})</button>
       </div>
-      <div className="flashcard-filter native-flashcard-tabs" role="tablist" aria-label="نوع بطاقات المراجعة">
-        <button type="button" role="tab" aria-selected={cardKind === 'words'} className={cardKind === 'words' ? 'selected' : ''} onClick={() => setCardKind('words')}>الكلمات ({deck?.words?.length || 0})</button>
-        <button type="button" role="tab" aria-selected={cardKind === 'sentences'} className={cardKind === 'sentences' ? 'selected' : ''} onClick={() => setCardKind('sentences')}>الجمل ({deck?.sentences?.length || 0})</button>
-        <button type="button" className={savedOnly ? 'selected' : ''} aria-pressed={savedOnly} onClick={() => setSavedOnly(value => !value)}>المحفوظة ({savedCount})</button>
+      <div className="deck-transfer-tools">
+        <button type="button" className="secondary-button" onClick={exportCards}><Download size={17}/> تنزيل الكلمات والبطاقات</button>
+        <button type="button" className="secondary-button" onClick={() => fileInput.current?.click()}><Upload size={17}/> استيراد نسخة محفوظة</button>
+        <input ref={fileInput} className="deck-file-input" type="file" accept=".json,application/json" onChange={importFile} aria-label="اختيار ملف بطاقات للاستيراد"/>
       </div>
+      {formMessage && <p className={`deck-feedback ${formError ? 'is-error' : ''}`} role="status">{formMessage}</p>}
     </section>
     {current ? <>
-      <div className="flashcard-progress">بطاقة {index + 1} من {cards.length}<button type="button" onClick={() => { setIndex(Math.floor(Math.random() * cards.length)); setFlipped(false); }}><Shuffle size={17}/> اخلط البطاقات</button></div>
+      <div className="flashcard-progress"><span>بطاقة {index + 1} من {cards.length}</span><button type="button" onClick={() => { setIndex(Math.floor(Math.random() * cards.length)); setFlipped(false); }}><Shuffle size={17}/> اخلط البطاقات</button></div>
       <button type="button" className={`flashcard native-source-flashcard ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped(value => !value)} aria-label="اقلب البطاقة">
-        <span className="flashcard-side-label">{flipped ? 'المعنى بالعربي' : cardKind === 'words' ? 'من مفردات الوحدة' : 'جملة من الكتاب'}</span>
-        {!flipped ? <><b lang="es" dir="ltr">{current.es}</b><small>اضغط على البطاقة لإظهار المعنى</small></> : <><b className="flashcard-arabic" lang="ar" dir="rtl">{current.ar}</b>{current.ex && <span className="flashcard-example" lang="es" dir="ltr">{current.ex}</span>}<span className="flashcard-unit-pair" dir="ltr"><small lang="es" dir="ltr">{unit?.es}</small><small lang="ar" dir="rtl">{unit?.ar}</small></span></>}
+        <span className="flashcard-side-label">{flipped ? 'المعنى بالعربي' : current.source === 'custom' ? 'إضافة شخصية' : 'مفردات المستوى'}</span>
+        {!flipped ? <><b lang="es" dir="ltr">{current.spanish}</b><small>اضغط على البطاقة لإظهار المعنى</small></> : <><b className="flashcard-arabic" lang="ar" dir="rtl">{current.arabic}</b>{current.example && <span className="flashcard-example" lang="es" dir="ltr">{current.example}</span>}{current.exampleTranslation && <small className="flashcard-example-ar" lang="ar" dir="rtl">{current.exampleTranslation}</small>}</>}
       </button>
       <div className="flashcard-controls native-flashcard-controls">
         <button className="secondary-button" type="button" onClick={() => step(-1)}><ArrowRight size={18}/> السابقة</button>
-        <button className="secondary-button" type="button" onClick={() => speakSpanish(current.es)}><Volume2 size={18}/> اسمع</button>
-        <button className="secondary-button" type="button" onClick={() => onSaveWord(current.es)}><Bookmark size={18} fill={savedWords.includes(current.es) ? 'currentColor' : 'none'}/>{savedWords.includes(current.es) ? 'محفوظة' : 'احفظها'}</button>
+        <button className="secondary-button" type="button" onClick={() => speakSpanish(current.spanish)}><Volume2 size={18}/> اسمع</button>
+        <button className="secondary-button" type="button" onClick={() => onSaveWord(current.spanish)}><Bookmark size={18} fill={current.saved ? 'currentColor' : 'none'}/>{current.saved ? 'إزالة من المحفوظة' : 'احفظها'}</button>
         <button className="primary-button" type="button" onClick={() => step(1)}>التالية <ArrowLeft size={18}/></button>
       </div>
-      <p className="native-flashcard-source">{sourceStageId} · {unit?.ar} · {unit?.es}</p>
-    </> : <section className="empty-state flashcard-empty native-flashcard-empty">{!hasNativeCards ? `مافيش بيانات Flashcards أصلية مستخرجة لمرحلة ${stage} لحد دلوقتي. هنفتح البطاقات من بيانات الكتاب الموثقة فقط، من غير ما نبدّلها بأمثلة مؤلفة.` : 'مفيش بطاقات محفوظة في الاختيار ده. غيّر الفلتر أو احفظ بطاقة من الوحدة.'}</section>}
+      <p className="native-flashcard-source">{current.source === 'custom' ? 'بطاقة أضفتها بنفسك' : current.lessonTitle.replace(/^A[12](?:\.\d)? · /, '')}</p>
+    </> : <section className="empty-state flashcard-empty native-flashcard-empty">{savedOnly ? 'لسه ما حفظتش بطاقات. احفظ أي كلمة من المستوى أو أضف كلمة جديدة.' : 'مافيش كلمات متاحة في المستوى ده.'}</section>}
+    <section className="custom-card-panel">
+      <div className="custom-card-heading"><span className="custom-card-plus"><Plus size={19}/></span><div><h3>أضف كلمة أو جملة للمذاكرة</h3><p>إضافاتك الشخصية بتفضل مميزة عن مفردات الدروس.</p></div></div>
+      <form className="custom-card-form" onSubmit={addCard}>
+        <label><span>بالإسباني</span><input required maxLength={240} value={spanishInput} onChange={event => setSpanishInput(event.target.value)} placeholder="كلمة أو جملة" dir="auto"/></label>
+        <label><span>المعنى بالعربي</span><input required maxLength={240} value={arabicInput} onChange={event => setArabicInput(event.target.value)} placeholder="اكتب معناها" dir="auto"/></label>
+        <details className="custom-example-details"><summary>إضافة مثال من اختيارك (اختياري)</summary><div className="custom-example-fields"><label><span>المثال بالإسباني</span><input maxLength={400} value={exampleInput} onChange={event => setExampleInput(event.target.value)} dir="auto"/></label><label><span>معناه بالعربي</span><input maxLength={400} value={exampleArabicInput} onChange={event => setExampleArabicInput(event.target.value)} dir="auto"/></label></div></details>
+        <button type="submit" className="primary-button"><Plus size={17}/> أضف للبطاقات</button>
+      </form>
+    </section>
   </div>;
 }
 function App() {
@@ -1515,11 +1686,25 @@ function App() {
   const [xp, setXp] = useState(initial.completedLessons ? (initial.xp ?? 0) : 0);
   const [doneLessons, setDoneLessons] = useState(initial.completedLessons ? (initial.doneLessons ?? 0) : 0);
   const [completedLessons, setCompletedLessons] = useState(initial.completedLessons || []);
-  const [savedWords, setSavedWords] = useState(initial.savedWords || []);
+  const [savedWords, setSavedWords] = useState(Array.isArray(initial.savedWords) ? initial.savedWords : []);
+  const [customCards, setCustomCards] = useState(Array.isArray(initial.customCards) ? initial.customCards : []);
+  const [studyStats, setStudyStats] = useState(() => normalizeStudyStats(initial.studyStats));
+  const activityAt = useRef(Date.now());
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => { setFocusLessonId(null); }, [selectedStage]);
-  useEffect(() => { localStorage.setItem('hola-progress', JSON.stringify({ xp, doneLessons, completedLessons, savedWords, a1CourseIndex, selectedStage, displayName })); }, [xp, doneLessons, completedLessons, savedWords, a1CourseIndex, selectedStage, displayName]);
+  useEffect(() => {
+    const markActivity = () => { activityAt.current = Date.now(); };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach(event => window.addEventListener(event, markActivity, { passive: true }));
+    const timer = window.setInterval(() => {
+      const isVisible = document.visibilityState === 'visible';
+      const isRecentlyActive = Date.now() - activityAt.current < 5 * 60 * 1000;
+      if (isVisible && isRecentlyActive) setStudyStats(current => recordActiveSeconds(current, localDayKey(), 10));
+    }, 10000);
+    return () => { window.clearInterval(timer); events.forEach(event => window.removeEventListener(event, markActivity)); };
+  }, []);
+  useEffect(() => { localStorage.setItem('hola-progress', JSON.stringify({ xp, doneLessons, completedLessons, savedWords, customCards, studyStats, a1CourseIndex, selectedStage, displayName })); }, [xp, doneLessons, completedLessons, savedWords, customCards, studyStats, a1CourseIndex, selectedStage, displayName]);
   function openIslandActivity(pageId, id) { setFocusLessonId(id); setActive(pageId); }
   function openLesson(level = selectedStage.startsWith('A2') ? 'A2' : 'A1', id = currentLessons(selectedStage)[0]?.id || 'A1-0') {
     setA1CourseMode(false); setLessonLevel(level); setLessonId(id);
@@ -1541,7 +1726,18 @@ function App() {
     if (a1CourseMode && a1CourseIndex < 9 && a1CourseIndex < courseRanges[selectedStage][1]) goToA1CourseLesson(a1CourseIndex + 1);
     else { setLessonOpen(false); setA1CourseMode(false); }
   }
-  function toggleWord(word) { setSavedWords(items => items.includes(word) ? items.filter(item => item !== word) : [...items, word]); }
+  function toggleWord(word) { setSavedWords(items => isSavedWord(items, word) ? items.filter(item => normalizeWordKey(typeof item === 'string' ? item : item?.word || item?.spanish) !== normalizeWordKey(word)) : [...items, word]); }
+  function addCustomStudyCard(values) {
+    const card = createCustomCard(values);
+    setCustomCards(items => mergeStudyData([], items, { customCards: [card] }).customCards);
+    setSavedWords(items => mergeStudyData(items, [], { savedWords: [card.spanish] }).savedWords);
+  }
+  async function importStudyFile(file) {
+    const imported = parseStudyDeck(await file.text());
+    const merged = mergeStudyData(savedWords, customCards, imported);
+    setSavedWords(merged.savedWords);
+    setCustomCards(merged.customCards);
+  }
   function updateDisplayName(name) { setDisplayName(name.slice(0, 24)); }
   function page() {
     if (active === 'profile') return <ProfilePage selectedStage={selectedStage} onSelectStage={setSelectedStage} displayName={displayName} onChangeName={updateDisplayName} xp={xp} doneLessons={doneLessons}/>;
@@ -1553,18 +1749,18 @@ function App() {
     if (active === 'games') return <GamesPage stage={selectedStage} focusLessonId={focusLessonId} addXp={amount => setXp(value => value + amount)}/>;
     if (active === 'quiz') return <LearningFlow key={`quiz-${selectedStage}-${focusLessonId || 'all'}`} stage={selectedStage} focusLessonId={focusLessonId} onNavigate={setActive} onFinish={amount => setXp(value => value + amount)}/>;
     if (active === 'exam') return <LearningFlow key={`exam-${selectedStage}-${focusLessonId || 'all'}`} stage={selectedStage} focusLessonId={focusLessonId} onNavigate={setActive} exam onFinish={amount => setXp(value => value + amount)}/>;
-    if (active === 'flashcards') return <FlashcardsPage key={selectedStage} stage={selectedStage} savedWords={savedWords} onSaveWord={toggleWord}/>;
-    if (active === 'words') return <WordsPage stage={selectedStage} savedWords={savedWords} onSaveWord={toggleWord}/>;
-    if (active === 'progress') return <ProgressPage xp={xp} doneLessons={doneLessons} savedWords={savedWords} selectedStage={selectedStage}/>;
+    if (active === 'flashcards') return <FlashcardsPage key={selectedStage} stage={selectedStage} savedWords={savedWords} customCards={customCards} onSaveWord={toggleWord} onAddCustomCard={addCustomStudyCard} onImportFile={importStudyFile}/>;
+    if (active === 'words') return <WordsPage stage={selectedStage} savedWords={savedWords} customCards={customCards} onSaveWord={toggleWord}/>;
+    if (active === 'progress') return <ProgressPage xp={xp} doneLessons={doneLessons} savedWords={savedWords} selectedStage={selectedStage} studyStats={studyStats}/>;
     return <HomePage onOpenLesson={id => openLesson(selectedStage.startsWith('A2') ? 'A2' : 'A1', id)} onNavigate={setActive} selectedStage={selectedStage} completedLessons={completedLessons}/>;
   }
-  const sidebarProps = { active, onNavigate: id => { setActive(id); setMobileMenuOpen(false); }, streak: 0, onProfile: () => { setActive('profile'); setMobileMenuOpen(false); }, displayName, selectedStage };
+  const sidebarProps = { active, onNavigate: id => { setActive(id); setMobileMenuOpen(false); }, streak: currentDailyStreak(studyStats.activeDays), onProfile: () => { setActive('profile'); setMobileMenuOpen(false); }, displayName, selectedStage };
   return <div className="app-shell">
     <Sidebar {...sidebarProps}/>
     <main className="main-area">
       <Header active={active} selectedStage={selectedStage} displayName={displayName} onProfile={() => setActive('profile')} onSearch={() => setSearchOpen(value => !value)}/>
       {searchOpen && <div className="quick-search"><Search size={18}/><input autoFocus placeholder="دور على محاضرة أو كلمة أو قاعدة…" onKeyDown={event => event.key === 'Escape' && setSearchOpen(false)}/><button onClick={() => setSearchOpen(false)} aria-label="إغلاق البحث"><X size={17}/></button></div>}
-      <div className="page-content">{page()}<footer className="app-footer"><span>خطوة بخطوة في الإسباني 💛</span><span>¡Vamos! <span className="footer-star">✳</span></span></footer></div>
+      <div className={`page-content${active === 'listening' ? ' page-content-listening' : ''}`}>{page()}<footer className="app-footer"><span>خطوة بخطوة في الإسباني 💛</span><span>¡Vamos! <span className="footer-star">✳</span></span></footer></div>
     </main>
     {mobileMenuOpen && <div className="mobile-drawer" onClick={() => setMobileMenuOpen(false)}><button className="drawer-close" onClick={() => setMobileMenuOpen(false)} aria-label="إغلاق القائمة"><X/></button><div className="mobile-drawer-panel" onClick={event => event.stopPropagation()}><Sidebar {...sidebarProps}/></div></div>}
     <nav className="mobile-nav" aria-label="التنقل السريع">{mobileNavItems.map(({ id, label, icon: Icon }) => <button key={id} className={active === id ? 'active' : ''} onClick={() => { setActive(id); setMobileMenuOpen(false); }}><Icon size={20}/><span>{label}</span></button>)}<button className={!mobileNavItems.some(item => item.id === active) ? 'active' : ''} onClick={() => setMobileMenuOpen(true)} aria-expanded={mobileMenuOpen}><MoreHorizontal size={20}/><span>المزيد</span></button></nav>
