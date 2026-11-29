@@ -1,16 +1,56 @@
 /**
- * Word-aligned caption cues from the original A1.1 / U3 recording.
- * Timecodes were extracted with Spanish Whisper word timestamps and checked against
- * the source transcript; only the requested first sentence is timed so far.
+ * Sentence-level caption cues for the original A1.1 / U3 recording.
+ * Timecodes were extracted with Spanish Whisper word timestamps and checked
+ * against the book transcript. The recording has a short silent tail after the
+ * final spoken line (the final cue ends at 150.64 s; audio ends at ~152.87 s).
  */
 export const timedTranscriptCues = {
   'auint_plus_1_11.mp3': [
-    {
-      lineIndex: 0,
-      start: 11.10,
-      end: 12.72,
-      es: '¿Cuántos habitantes tiene Argentina?',
-      ar: 'كم عدد سكان الأرجنتين؟',
-    },
+    { lineIndex: 0, start: 11.10, end: 12.72, es: '¿Cuántos habitantes tiene Argentina?', ar: 'كم عدد سكان الأرجنتين؟' },
+    { lineIndex: 0, start: 13.29, end: 15.47, es: '¿Unos 75 u 80 millones?', ar: 'نحو ٧٥ أم ٨٠ مليونًا؟' },
+    { lineIndex: 1, start: 16.31, end: 19.27, es: 'No, Argentina tiene poco más de 40 millones de habitantes.', ar: 'لا، عدد سكان الأرجنتين أكثر قليلًا من ٤٠ مليون نسمة.' },
+    { lineIndex: 2, start: 21.91, end: 22.25, es: '¿Solo?', ar: 'فقط؟' },
+    { lineIndex: 3, start: 22.75, end: 27.01, es: 'Sí, hay zonas donde no vive mucha gente, sobre todo en el centro y en el sur del país.', ar: 'نعم، توجد مناطق لا يسكنها كثير من الناس، خصوصًا في وسط البلاد وجنوبها.' },
+    { lineIndex: 3, start: 27.63, end: 28.93, es: 'Son zonas poco pobladas.', ar: 'إنها مناطق قليلة السكان.' },
+    { lineIndex: 4, start: 33.47, end: 35.63, es: '¿Argentina es un país muy turístico?', ar: 'هل الأرجنتين بلد سياحي جدًا؟' },
+    { lineIndex: 5, start: 36.29, end: 36.77, es: 'Sí…', ar: 'نعم…' },
+    { lineIndex: 5, start: 37.07, end: 40.07, es: 'Hay muchos lugares interesantes para los visitantes.', ar: 'فيها أماكن كثيرة تهم الزوار.' },
+    { lineIndex: 5, start: 40.39, end: 42.41, es: 'Hay muchos lagos, muchas playas…', ar: 'فيها بحيرات كثيرة وشواطئ كثيرة…' },
+    { lineIndex: 5, start: 42.85, end: 44.13, es: 'Es un país muy variado.', ar: 'إنها بلد متنوع جدًا.' },
+    { lineIndex: 6, start: 45.03, end: 45.57, es: '¿Hay lagos?', ar: 'هل توجد بحيرات؟' },
+    { lineIndex: 7, start: 45.73, end: 48.93, es: 'Sí, muchos, sobre todo en la zona de la Patagonia, en el sur del país.', ar: 'نعم، كثيرة، خصوصًا في منطقة باتاغونيا جنوب البلاد.' },
+    { lineIndex: 8, start: 53.72, end: 55.18, es: '¿Y cómo es el clima?', ar: 'وكيف هو المناخ؟' },
+    { lineIndex: 8, start: 55.78, end: 57.10, es: '¿Es tropical en todo el país?', ar: 'هل هو استوائي في كل أنحاء البلاد؟' },
+    { lineIndex: 9, start: 57.96, end: 60.40, es: 'No, solo es tropical en algunos lugares del norte,', ar: 'لا، المناخ استوائي في بعض مناطق الشمال فقط،' },
+    { lineIndex: 9, start: 60.86, end: 65.14, es: 'pero en el sur hace mucho frío y en algunas zonas llueve mucho y nieva.', ar: 'أما الجنوب فشديد البرودة، وفي بعض المناطق تهطل أمطار غزيرة وتتساقط الثلوج.' },
+    { lineIndex: 10, start: 69.68, end: 70.96, es: '¿Y hay muchas montañas?', ar: 'وهل توجد جبال كثيرة؟' },
+    { lineIndex: 11, start: 71.74, end: 73.16, es: 'Sí, en algunas zonas, sí.', ar: 'نعم، في بعض المناطق.' },
+    { lineIndex: 11, start: 73.90, end: 76.10, es: 'En Argentina hay muchos cerros, volcanes…', ar: 'في الأرجنتين تلال وبراكين كثيرة…' },
+    { lineIndex: 11, start: 76.28, end: 79.82, es: 'Y en el oeste está la cordillera de los Andes, que nos separa de Chile.', ar: 'وفي الغرب تمتد سلسلة جبال الأنديز التي تفصلنا عن تشيلي.' },
+    { lineIndex: 12, start: 84.76, end: 85.94, es: '¿Qué es el bife a caballo?', ar: 'ما هو طبق «بيفيه آ كابايو»؟' },
+    { lineIndex: 13, start: 87.42, end: 88.62, es: 'Em… es un bife…', ar: 'أمم… إنه شريحة لحم…' },
+    { lineIndex: 13, start: 89.18, end: 94.24, es: 'Es un bistec que lleva dos huevos fritos encima y es un plato muy típico.', ar: 'شريحة لحم يوضع فوقها بيضتان مقليتان، وهو طبق تقليدي جدًا.' },
+    { lineIndex: 14, start: 95.18, end: 96.24, es: 'Mmmm, ¡qué rico!', ar: 'ممم، يا له من طبق شهي!' },
+    { lineIndex: 14, start: 96.96, end: 98.78, es: 'Los argentinos comen mucha carne, ¿no?', ar: 'الأرجنتينيون يأكلون كثيرًا من اللحم، أليس كذلك؟' },
+    { lineIndex: 15, start: 98.78, end: 99.78, es: 'Sí, bueno…', ar: 'نعم، حسنًا…' },
+    { lineIndex: 15, start: 99.96, end: 101.06, es: 'Comemos mucho, en general.', ar: 'نحن نأكل كثيرًا عمومًا.' },
+    { lineIndex: 15, start: 101.32, end: 103.86, es: 'En fiestas y reuniones siempre hay mucha comida.', ar: 'في الحفلات واللقاءات يكون الطعام وفيرًا دائمًا.' },
+    { lineIndex: 16, start: 108.01, end: 110.75, es: '¿Y cómo se llama esa bebida típica…?', ar: 'وما اسم ذلك المشروب التقليدي؟' },
+    { lineIndex: 17, start: 111.41, end: 111.73, es: '¿El mate?', ar: 'المتّة؟' },
+    { lineIndex: 18, start: 112.25, end: 112.79, es: 'Sí, eso.', ar: 'نعم، هذا هو.' },
+    { lineIndex: 18, start: 113.21, end: 113.99, es: '¿Qué es exactamente?', ar: 'ما هو بالضبط؟' },
+    { lineIndex: 19, start: 114.79, end: 116.63, es: 'Es una infusión de hierbas…', ar: 'إنه منقوع أعشاب…' },
+    { lineIndex: 19, start: 117.07, end: 118.61, es: 'Los argentinos tomamos mucho mate…', ar: 'نحن الأرجنتينيين نشرب المتّة كثيرًا،' },
+    { lineIndex: 19, start: 118.95, end: 120.99, es: 'a todas horas y en todas partes.', ar: 'في كل وقت وفي كل مكان.' },
+    { lineIndex: 19, start: 121.81, end: 123.07, es: 'Mucha gente lo toma en la calle,', ar: 'يشربها كثيرون في الشارع' },
+    { lineIndex: 19, start: 123.25, end: 123.81, es: 'en el subte…', ar: 'وفي مترو الأنفاق…' },
+    { lineIndex: 19, start: 124.07, end: 124.73, es: '¡no solo en casa!', ar: 'وليس في البيت فقط!' },
+    { lineIndex: 20, start: 129.48, end: 132.24, es: '¿Hay otra lengua oficial en Argentina, aparte del español?', ar: 'هل توجد لغة رسمية أخرى في الأرجنتين إلى جانب الإسبانية؟' },
+    { lineIndex: 21, start: 132.24, end: 135.20, es: 'No, la única lengua oficial es el castellano.', ar: 'لا، اللغة الرسمية الوحيدة هي القشتالية.' },
+    { lineIndex: 22, start: 139.50, end: 143.48, es: 'Boca Juniors y River Plate son dos equipos de fútbol muy famosos, ¿no?', ar: 'بوكا جونيورز وريفر بليت فريقان مشهوران جدًا في كرة القدم، أليس كذلك؟' },
+    { lineIndex: 23, start: 144.24, end: 147.36, es: 'Sí, hay muchos otros equipos, pero esos son los más conocidos.', ar: 'نعم، توجد فرق أخرى كثيرة، لكنهما الأشهر.' },
+    { lineIndex: 24, start: 148.04, end: 149.46, es: '¿Y tú de cuál eres?', ar: 'وأنت، لأي فريق تشجع؟' },
+
+    { lineIndex: 25, start: 149.78, end: 150.64, es: 'De Boca, por supuesto.', ar: 'بوكا، طبعًا.' },
   ],
 };

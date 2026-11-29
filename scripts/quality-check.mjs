@@ -47,10 +47,14 @@ for (const original of originalAudioTracks) {
   check(translatedSegments.every((line) => /[\u0600-\u06ff]/u.test(line)), `${file}: every translated turn must contain Arabic, not a section number or untranslated Spanish-only placeholder`);
 }
 check(Object.keys(listeningArabicTranscripts).every((file) => originalAudioTracks.some((track) => track.file === file)), 'Arabic transcript data must not contain orphaned audio entries');
-const firstA11Cue = timedTranscriptCues['auint_plus_1_11.mp3']?.[0];
-const firstA11Line = transcriptSegments(originalAudioTracks.find((track) => track.file === 'auint_plus_1_11.mp3')?.es || '', 'auint_plus_1_11.mp3')[firstA11Cue?.lineIndex];
+const a11File = 'auint_plus_1_11.mp3';
+const a11Cues = timedTranscriptCues[a11File] || [];
+const a11SpanishLines = transcriptSegments(originalAudioTracks.find((track) => track.file === a11File)?.es || '', a11File);
+const a11ArabicLines = listeningArabicTranscripts[a11File]?.split('\n') || [];
+const firstA11Cue = a11Cues[0];
 check(firstA11Cue?.start === 11.1 && firstA11Cue?.end === 12.72, 'A1.1 unit 3 first question must use the audio-derived 11.10–12.72 second cue');
-check(firstA11Line?.includes(firstA11Cue.es) && listeningArabicTranscripts['auint_plus_1_11.mp3']?.split('\n')[firstA11Cue.lineIndex]?.includes(firstA11Cue.ar), 'The timed A1.1 question and Arabic translation must occur in their aligned transcript row');
+check(a11Cues.length >= 40 && a11Cues.at(-1)?.end === 150.64, 'A1.1 unit 3 timed captions must cover every remaining spoken section through the end of the recording');
+check(a11Cues.every((cue, index) => cue.start < cue.end && cue.end <= 152.87 && (!index || a11Cues[index - 1].start <= cue.start) && a11SpanishLines[cue.lineIndex]?.includes(cue.es) && a11ArabicLines[cue.lineIndex]?.includes(cue.ar)), 'Every timed cue must be chronological, within the source audio, and matched in both transcript languages');
 
 for (const item of items) {
   const lesson = lessonLibrary[item.id];

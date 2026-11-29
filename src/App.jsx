@@ -882,12 +882,21 @@ function NativeListeningExercises({ track, showPageReference = true }) {
     })}
   </section>;
 }
-function TranscriptCueText({ text, cueText, cue, currentTime, onSeek }) {
-  const cueStart = text.indexOf(cueText);
-  if (!cue || cueStart < 0) return text;
-  const cueEnd = cueStart + cueText.length;
-  const active = currentTime >= cue.start && currentTime < cue.end;
-  return <>{text.slice(0, cueStart)}<button type="button" className={`transcript-cue${active ? ' is-active' : ''}`} aria-label={`تشغيل المقطع من ${cue.start.toFixed(2)} ثانية`} aria-current={active ? 'true' : undefined} onClick={() => onSeek?.(cue.start)}>{cueText}</button>{text.slice(cueEnd)}</>;
+function TranscriptCueText({ text, cues, language, currentTime, onSeek }) {
+  let cursor = 0;
+  const parts = [];
+  cues.forEach((cue, index) => {
+    const cueText = cue[language];
+    const cueStart = cueText ? text.indexOf(cueText, cursor) : -1;
+    if (cueStart < cursor) return;
+    if (cueStart > cursor) parts.push(text.slice(cursor, cueStart));
+    const active = currentTime >= cue.start && currentTime < cue.end;
+    parts.push(<button key={`${cue.start}-${index}`} type="button" className={`transcript-cue${active ? ' is-active' : ''}`} aria-label={`تشغيل المقطع من ${cue.start.toFixed(2)} ثانية`} aria-current={active ? 'true' : undefined} onClick={() => onSeek?.(cue.start)}>{cueText}</button>);
+    cursor = cueStart + cueText.length;
+  });
+  if (!cursor) return text;
+  parts.push(text.slice(cursor));
+  return <>{parts}</>;
 }
 function OriginalListeningStation({ lessonId }) {
   const material = courseBookMaterials[lessonId];
@@ -911,10 +920,10 @@ function OriginalListeningStation({ lessonId }) {
       <header className="transcript-panel-heading"><span lang="es" dir="ltr">TRANSCRIPCIÓN</span><b lang="ar" dir="rtl">التفريغ والترجمة</b></header>
       <div className="transcript-column-heads" dir="ltr"><span lang="es" dir="ltr">ESPAÑOL · النص الأصلي</span><span lang="ar" dir="rtl">العربية · الترجمة الكاملة</span></div>
       {hasLineAlignedTranslation ? <div className="transcript-pair transcript-paired-rows" dir="ltr">{spanishTranscriptLines.map((line, index) => {
-        const cue = timedTranscriptCues[sourceTrack.file]?.find(item => item.lineIndex === index);
+        const cues = timedTranscriptCues[sourceTrack.file]?.filter(item => item.lineIndex === index) || [];
         return <div className="transcript-row" key={`${sourceTrack.file}-${index}`}>
-          <p lang="es" dir="ltr"><TranscriptCueText text={line} cueText={cue?.es} cue={cue} currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
-          <p lang="ar" dir="rtl"><TranscriptCueText text={arabicTranscriptLines[index]} cueText={cue?.ar} cue={cue} currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
+          <p lang="es" dir="ltr"><TranscriptCueText text={line} cues={cues} language="es" currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
+          <p lang="ar" dir="rtl"><TranscriptCueText text={arabicTranscriptLines[index]} cues={cues} language="ar" currentTime={transcriptTime} onSeek={seekToRef.current}/></p>
         </div>;
       })}</div> : <p className="transcript-unavailable" lang="ar" dir="rtl">الترجمة العربية الكاملة لهذا التسجيل غير متاحة بعد.</p>}
     </section>}
