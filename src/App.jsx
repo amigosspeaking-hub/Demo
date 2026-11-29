@@ -519,6 +519,28 @@ function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onS
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState(null);
   const [readerOpen, setReaderOpen] = useState(false);
+  useEffect(() => {
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previous = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    return () => {
+      Object.assign(body.style, previous);
+      window.scrollTo(0, scrollY);
+    };
+  }, []);
   const config = lessonLibrary[lessonId] || lessonLibrary[level === 'A2' ? 'A2-1' : 'A1-0'];
   const reader = originalReaderForLesson(lessonId);
   const courseStage = courseIndex <= 3 ? a1CourseStages[0] : courseIndex <= 6 ? a1CourseStages[1] : a1CourseStages[2];
@@ -966,7 +988,7 @@ function BookLessonMaterials({ lessonId, mode = 'lesson' }) {
   return <section className={`book-material-card ${mode === 'listening' ? 'book-listening-card' : ''}`} aria-label="مواد الدرس من الكتاب">
     <div className="book-material-heading"><span className="book-material-icon"><BookOpen size={17}/></span><div><span className="book-material-kicker">{mode === 'listening' ? 'استماع من الكتاب' : 'مادة المحاضرة'}</span><h3 lang="es" dir="ltr">{material.title}</h3><small>{material.book} · {material.unit}</small></div></div>
     <div className="book-material-selectors"><div><span>المقطع الصوتي</span><BidiSelect value={trackIndex} onChange={selectTrack} options={material.tracks.map((item, index) => ({ value: index, label: `${item.title} · ${item.id}${item.variant === 'alternativa' ? ' (alternativa)' : ''}` }))} ariaLabel="اختيار المقطع الصوتي"/></div><div><span>صفحة الكتاب</span><BidiSelect value={pageIndex} onChange={event => setPageIndex(Number(event.target.value))} options={material.pages.map((item, index) => ({ value: index, label: `صفحة ${item.page}` }))} ariaLabel="اختيار صفحة الكتاب"/></div></div>
-    {page && <figure className="book-page-preview"><img src={page.src} alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="lazy"/><figcaption>صفحة {page.page} · {material.book}</figcaption></figure>}
+    {page && <figure className="book-page-preview"><img src={page.src} alt={`صفحة ${page.page} من كتاب ${material.book}`} loading="eager" fetchPriority="high"/><figcaption>صفحة {page.page} · {material.book}</figcaption></figure>}
     {track && <BookAudioPlayer key={track.src} track={track}/>}
     {originalTrack && <>
       <details className="native-audio-transcript">
