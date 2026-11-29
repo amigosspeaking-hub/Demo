@@ -2464,3 +2464,86 @@ button:focus-visible,input:focus-visible{outline-color:#bd655d}
 @media(max-width:520px){.exam-question-map-backdrop{padding:10px}.exam-question-map-dialog{max-height:91vh;padding:17px 13px;border-radius:18px}.exam-question-number-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.exam-question-number{min-height:43px;border-radius:10px}.exam-question-map-summary{gap:8px;padding-inline:10px}.exam-question-map-legend{gap:9px 12px}.exam-question-map-legend>span{font-size:10px}.exam-question-map-footer{align-items:stretch;flex-direction:column-reverse}.exam-question-map-footer .primary-button{width:100%}}
 @media(max-width:360px){.exam-question-number-grid{grid-template-columns:repeat(5,minmax(0,1fr));}}
 @media(prefers-reduced-motion:reduce){.exam-question-map-backdrop,.exam-question-number,.exam-question-map-open,.exam-question-map-progress>i{animation:none;transition:none;}}
+
+/* Grammar Studio: visual lesson index and generated rule illustrations. */
+.grammar-hero-subtitle{max-width:640px;margin:0;color:#758078;font-size:14px;line-height:1.8;}
+.grammar-back-to-cards,.grammar-detail-back{min-height:38px;display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:7px 12px;border:1px solid #e5dfd4;border-radius:10px;background:#fff;color:#70434a;font-size:12px;font-weight:800;cursor:pointer;}
+.grammar-back-to-cards:hover,.grammar-detail-back:hover{border-color:#c5b38d;background:#fbf7ee;}
+.grammar-hero-art.has-lesson-image{width:min(250px,100%);aspect-ratio:1.24;border-radius:22px;transform:none;overflow:hidden;background:#f5eee3;}
+.grammar-hero-art.has-lesson-image::before,.grammar-hero-art.has-lesson-image::after{display:none;}
+.grammar-hero-art.has-lesson-image>img{width:100%;height:100%;object-fit:cover;}
+.grammar-study-toolbar{margin-top:1px;}
+.grammar-lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.grammar-lesson-card{position:relative;min-width:0;min-height:202px;display:grid;grid-template-columns:minmax(132px,.72fr) minmax(0,1.28fr);padding:0;overflow:hidden;border:1px solid #e9e6df;border-radius:20px;background:#fff;text-align:right;box-shadow:0 8px 24px #43282b08;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s;}
+.grammar-lesson-card:hover{transform:translateY(-3px);border-color:#d9caa9;box-shadow:0 15px 32px #43282b12;}
+.grammar-lesson-card:focus-visible{outline:3px solid #bd9c5b;outline-offset:3px;}
+.grammar-lesson-card.is-mastered{border-color:#d4dfd4;}
+.grammar-card-art{position:relative;min-width:0;min-height:202px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#f8e9d1,#e8eee2 56%,#e3eeeb);}
+.grammar-card-art.has-generated-image{display:block;}
+.grammar-card-art.has-generated-image>img{display:block;width:100%;height:100%;min-height:202px;position:absolute;inset:0;object-fit:cover;}
+.grammar-art-label{position:absolute;inset:auto 10px 10px 10px;display:flex;justify-content:flex-start;}
+.grammar-art-label>bdi{max-width:100%;padding:6px 9px;border:1px solid #ffffff9c;border-radius:9px;background:#fffdf0e8;color:#553e35;font:800 11px 'DM Sans','IBM Plex Sans Arabic',sans-serif;box-shadow:0 4px 12px #33241518;}
+.grammar-art-bubble{position:absolute;z-index:2;top:17%;right:8%;width:min(74%,190px);display:grid;gap:5px;padding:11px 12px;border:1px solid #fff;border-radius:15px 15px 4px 15px;background:#fffdf0e8;box-shadow:0 7px 18px #4a3a2918;transform:rotate(-2deg);}
+.grammar-art-bubble::after{position:absolute;right:20px;bottom:-8px;width:13px;height:13px;border-inline-start:1px solid #fff;border-bottom:1px solid #fff;background:#fffdf0;content:'';transform:rotate(-45deg);}
+.grammar-art-bubble>small{color:#97794e;font-size:9px;font-weight:800;}
+.grammar-art-bubble>bdi{display:-webkit-box;overflow:hidden;color:#613b40;font:700 12px/1.55 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.grammar-art-mascot{position:absolute;bottom:10%;left:14%;width:74px;height:107px;z-index:1;}
+.grammar-art-hair{position:absolute;top:4px;left:7px;width:57px;height:57px;border:2px solid #fff9ef;border-radius:48% 52% 42% 45%;background:#513a36;box-shadow:inset 0 -9px 0 #694944;}
+.grammar-art-eye{position:absolute;top:30px;z-index:2;width:5px;height:7px;border-radius:50%;background:#fff;box-shadow:0 1px 0 #59433c;}
+.grammar-art-eye-one{left:25px;}.grammar-art-eye-two{left:43px;}
+.grammar-art-smile{position:absolute;top:45px;left:29px;z-index:2;width:15px;height:7px;border-bottom:2px solid #8d4f4c;border-radius:0 0 12px 12px;}
+.grammar-art-body{position:absolute;bottom:0;left:0;width:72px;height:50px;border:2px solid #fff9ef;border-radius:30px 30px 12px 12px;background:#438b83;}
+.grammar-art-spark{position:absolute;z-index:1;color:#fff4ce;text-shadow:0 2px 8px #956f4240;}
+.grammar-art-spark-one{left:12%;top:18%;font-size:28px;}.grammar-art-spark-two{right:10%;bottom:15%;font-size:21px;}
+.grammar-art-symbol{position:absolute;right:9%;bottom:11%;max-width:58%;padding:5px 8px;border:1px solid #ffffff8a;border-radius:9px;background:#fffdf0da;color:#694147;font:800 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;direction:ltr;text-align:left;}
+.grammar-card-art--question{background:radial-gradient(circle at 72% 27%,#fff7d9 0 14%,transparent 15%),linear-gradient(145deg,#f4e8df,#ebedf0 60%,#dfeee9);}
+.grammar-card-art--choice,.grammar-card-art--feeling{background:radial-gradient(circle at 18% 20%,#fff5dc 0 13%,transparent 14%),linear-gradient(145deg,#f6e3dd,#f7edda 60%,#e3eddf);}
+.grammar-card-art--routine,.grammar-card-art--time,.grammar-card-art--past{background:radial-gradient(circle at 75% 20%,#fff6d7 0 12%,transparent 13%),linear-gradient(145deg,#e8edf0,#e6efe4 55%,#f7e9d9);}
+.grammar-card-art--food{background:radial-gradient(circle at 73% 23%,#fff4d9 0 13%,transparent 14%),linear-gradient(145deg,#f3e1d5,#efe9d8 58%,#dfede5);}
+.grammar-card-art--ability,.grammar-card-art--action{background:radial-gradient(circle at 20% 22%,#fff1d3 0 13%,transparent 14%),linear-gradient(145deg,#e5eee9,#f5e8d8 58%,#e1eaef);}
+.grammar-card-art--health{background:radial-gradient(circle at 75% 23%,#fff1d6 0 12%,transparent 13%),linear-gradient(145deg,#f1e4e3,#f6efdf 60%,#e5eee6);}
+.grammar-lesson-card-copy{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:17px 16px 14px;}
+.grammar-lesson-card-kicker{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;}
+.grammar-lesson-card-kicker>span{padding:4px 8px;border:1px solid #ede6d9;border-radius:99px;background:#faf7f0;color:#7c5c42;font:800 10px 'DM Sans',sans-serif;}
+.grammar-lesson-card-kicker>small{color:#98a197;font:800 9px 'DM Sans',sans-serif;letter-spacing:.08em;}
+.grammar-lesson-card-name{max-width:100%;color:#849087;font:600 11px/1.5 'DM Sans',sans-serif;}
+.grammar-lesson-card h3{margin:6px 0 5px;color:#50343a;font-size:16px;line-height:1.55;}
+.grammar-lesson-card-copy>p{display:-webkit-box;max-width:100%;margin:0;color:#7e7772;font-size:11px;line-height:1.7;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.grammar-lesson-card-footer{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px;color:#91978f;font-size:10px;}
+.grammar-lesson-card-footer>span,.grammar-lesson-card-footer>b{display:inline-flex;align-items:center;gap:5px;}
+.grammar-lesson-card-footer>b{color:#83535a;font-size:11px;}
+.grammar-lesson-mastered{position:absolute;top:11px;left:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border:1px solid #d7e4d9;border-radius:99px;background:#f2faf3;color:#4e7a58;font-size:10px;font-weight:800;}
+.grammar-selected-guide{display:grid;gap:12px;}
+.grammar-detail-back{justify-self:start;margin:0;}
+.grammar-guide{display:grid;gap:17px;}
+.grammar-visual-explanation{min-width:0;padding:17px;border:1px solid #e9e2d5;border-radius:19px;background:linear-gradient(135deg,#fffdf8,#f8f6ef);}
+.grammar-visual-heading{display:flex;align-items:center;gap:10px;margin-bottom:13px;}
+.grammar-visual-heading>span{width:36px;height:36px;display:grid;place-items:center;border:1px solid #f0e2c6;border-radius:11px;background:#fff5df;color:#9c7841;}
+.grammar-visual-heading>div{display:grid;gap:2px;}
+.grammar-visual-heading small{color:#98876e;font-size:10px;font-weight:800;}
+.grammar-visual-heading h4{margin:0;color:#51383b;font-size:16px;}
+.grammar-visual-heading>bdi{margin-inline-start:auto;padding:6px 9px;border:1px solid #e9e3d7;border-radius:9px;background:#fff;color:#70434a;font:700 12px 'DM Sans','IBM Plex Sans Arabic',sans-serif;}
+.grammar-visual-content{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.28fr);gap:14px;align-items:stretch;}
+.grammar-visual-content>.grammar-card-art{min-height:100%;aspect-ratio:1.2;border-radius:14px;}
+.grammar-visual-content>.grammar-card-art.has-generated-image>img{min-height:100%;}
+.grammar-visual-example-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;}
+.grammar-visual-example-grid.has-contrast{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grammar-visual-example{position:relative;min-width:0;display:grid;align-content:start;gap:6px;padding:13px;border:1px solid #e9e6df;border-radius:13px;background:#fff;}
+.grammar-visual-example>small{color:#907b61;font-size:10px;font-weight:800;}
+.grammar-visual-example>bdi{color:#653a40;font:700 13px/1.6 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left;overflow-wrap:anywhere;}
+.grammar-visual-example>p{margin:0;color:#6d625e;font-size:12px;line-height:1.7;}
+.grammar-visual-example-translation{display:grid;gap:3px;margin-top:5px;padding-top:7px;border-top:1px dashed #e9e3d8;}
+.grammar-visual-example-translation>span:first-child{color:#718077;font:600 11px/1.55 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left;}
+.grammar-visual-example-translation>span:last-child{color:#827875;font-size:10px;line-height:1.5;}
+.grammar-visual-index{position:absolute;top:7px;left:8px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#f4eddf;color:#8d7247;font-size:11px;font-weight:800;}
+.grammar-example-row.is-speaking{border-color:#d5b974;background:#fffaf0;box-shadow:0 0 0 3px #dfc77b24;}
+.grammar-example-row>button.is-speaking{background:#f1e4c7;color:#754c26;}
+.grammar-example-row>button.is-speaking svg{animation:grammar-audio-pulse 1s ease-in-out infinite;}
+.grammar-speaking-sentence{border-radius:4px;background:#f8edcf;box-shadow:0 0 0 3px #f8edcf;color:#5c3e25;}
+.grammar-speaking-word{padding:1px 2px;border-radius:4px;background:#eed48c;color:#553820;box-shadow:0 0 0 2px #eed48c;}
+@keyframes grammar-audio-pulse{50%{transform:scale(1.16);}}
+@media(min-width:1180px){.grammar-lesson-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:850px){.grammar-lesson-grid{grid-template-columns:minmax(0,1fr);}.grammar-lesson-card{grid-template-columns:minmax(120px,.68fr) minmax(0,1.32fr);}.grammar-visual-content{grid-template-columns:minmax(140px,.72fr) minmax(0,1.28fr);}}
+@media(max-width:650px){.grammar-hero{grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:18px;border-radius:19px;}.grammar-hero-art.has-lesson-image{width:100px;aspect-ratio:1;border-radius:15px;}.grammar-hero-subtitle{font-size:12px;}.grammar-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}.grammar-hero-stats>div{padding:8px;}.grammar-lesson-grid{gap:10px;}.grammar-lesson-card{min-height:170px;grid-template-columns:minmax(102px,.68fr) minmax(0,1.32fr);border-radius:15px;}.grammar-card-art{min-height:170px;}.grammar-card-art.has-generated-image>img{min-height:170px;}.grammar-art-mascot{left:8%;transform:scale(.82);transform-origin:bottom left;}.grammar-art-bubble{right:5%;width:82%;padding:8px;}.grammar-lesson-card-copy{padding:12px 10px 10px;}.grammar-lesson-card h3{font-size:14px;}.grammar-lesson-card-copy>p{font-size:10px;}.grammar-lesson-card-footer{font-size:9px;}.grammar-lesson-card-footer>b{font-size:10px;}.grammar-visual-explanation{padding:12px;}.grammar-visual-content{grid-template-columns:minmax(0,1fr);}.grammar-visual-content>.grammar-card-art{min-height:170px;aspect-ratio:1.8;}.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}.grammar-back-to-cards{min-height:34px;font-size:11px;}}
+@media(max-width:380px){.grammar-hero{grid-template-columns:minmax(0,1fr) 74px;padding:13px;}.grammar-hero-art.has-lesson-image{width:74px;}.grammar-hero h2{font-size:21px;}.grammar-lesson-card{grid-template-columns:95px minmax(0,1fr);}.grammar-card-art{min-height:158px;}.grammar-card-art.has-generated-image>img{min-height:158px;}.grammar-lesson-card-copy{padding:10px 8px;}.grammar-lesson-card-name{font-size:9px;}.grammar-lesson-card h3{font-size:13px;}.grammar-lesson-mastered{font-size:8px;}.grammar-visual-example{padding:10px;}}
+@media(prefers-reduced-motion:reduce){.grammar-audio-pulse,.grammar-example-row>button.is-speaking svg{animation:none;}}

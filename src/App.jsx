@@ -15,6 +15,7 @@ import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcad
 import { drawUniqueQuestions } from './data/examQuestions.js';
 import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUtils.js';
 import { timedTranscriptCues } from './data/timedTranscripts.js';
+import { grammarVisuals } from './data/grammarVisuals.js';
 import './components/direct-reader.css';
 import {
   ArrowLeft, ArrowRight, AudioLines, Award, BookOpen, Bookmark, CalendarDays, Captions, Check, CheckCircle2, ChevronLeft,
@@ -109,7 +110,7 @@ function isSavedWord(savedWords, value) {
   return (Array.isArray(savedWords) ? savedWords : []).some(item => normalizeWordKey(typeof item === 'string' ? item : item?.word || item?.spanish) === normalizeWordKey(value));
 }
 
-function speakSpanish(text) {
+function speakSpanish(text, { onStart, onBoundary, onEnd } = {}) {
   if (!('speechSynthesis' in window)) return false;
   const speech = window.speechSynthesis;
   const spanishVoices = speech.getVoices().filter(voice => voice.lang?.toLowerCase().startsWith('es'));
@@ -122,6 +123,10 @@ function speakSpanish(text) {
   utterance.lang = voice?.lang || 'es-ES';
   utterance.rate = 0.86;
   utterance.pitch = 1;
+  utterance.onstart = () => onStart?.();
+  utterance.onboundary = event => { if (event.name === 'word') onBoundary?.(event.charIndex || 0, event.charLength || 0); };
+  utterance.onend = () => onEnd?.();
+  utterance.onerror = () => onEnd?.();
   if (voice) utterance.voice = voice;
   speech.speak(utterance);
   return true;
@@ -1029,12 +1034,55 @@ function GrammarText({ text = '' }) {
       : <span key={index} className="grammar-explanation-arabic" lang="ar" dir="rtl">{part}</span>;
   })}</>;
 }
+function GrammarCardArtwork({ lessonId, title, topic }) {
+  const art = grammarVisuals[lessonId] || { symbol: '¿?', label: 'قاعدة إسبانية', tone: 'question' };
+  if (art.image) return <div className="grammar-card-art has-generated-image"><img src={art.image} alt={`رسم كرتوني: ${art.alt || title}`} loading="lazy"/><span className="grammar-art-label"><bdi lang="es" dir="ltr">{art.symbol}</bdi></span></div>;
+  return <div className={`grammar-card-art grammar-card-art--${art.tone}`} aria-hidden="true">
+    <span className="grammar-art-spark grammar-art-spark-one">✦</span><span className="grammar-art-spark grammar-art-spark-two">✧</span>
+    <div className="grammar-art-mascot"><i className="grammar-art-hair"/><i className="grammar-art-eye grammar-art-eye-one"/><i className="grammar-art-eye grammar-art-eye-two"/><i className="grammar-art-smile"/><i className="grammar-art-body"/></div>
+    <div className="grammar-art-bubble"><small>{art.label}</small><bdi lang="es" dir="ltr">{String(topic?.es || title).slice(0, 50)}</bdi></div>
+    <span className="grammar-art-symbol">{art.symbol}</span>
+  </div>;
+}
+function GrammarVisualExplanation({ lessonId, guide, topics }) {
+  const art = grammarVisuals[lessonId] || { label: 'الفكرة بصريًا', tone: 'question' };
+  const examples = guide.examples.slice(0, lessonId === 'A1-3' ? 2 : 1);
+  const visualTopics = topics.slice(0, examples.length);
+  return <section className={`grammar-visual-explanation grammar-visual-${art.tone}`} aria-label={`الشرح البصري: ${guide.title}`}>
+    <div className="grammar-visual-heading"><span><Sparkles size={17}/></span><div><small>خريطة القاعدة</small><h4>شوفها في مثال</h4></div><bdi lang="es" dir="ltr">{art.symbol}</bdi></div>
+    <div className="grammar-visual-content">
+      <GrammarCardArtwork lessonId={lessonId} title={guide.title} topic={visualTopics[0]}/>
+      <div className={`grammar-visual-example-grid${examples.length > 1 ? ' has-contrast' : ''}`}>
+        {examples.map(([es, ar], index) => {
+          const topic = visualTopics[index] || visualTopics[0];
+          return <article className="grammar-visual-example" key={`${lessonId}-visual-${index}`}>
+            {examples.length > 1 && <span className="grammar-visual-index">{index === 0 ? '١' : '٢'}</span>}
+            <small>{topic?.title || art.label}</small>
+            <bdi lang="es" dir="ltr">{topic?.es || es}</bdi>
+            <p lang="ar" dir="rtl">{topic?.ar || ar}</p>
+            <div className="grammar-visual-example-translation"><span lang="es" dir="ltr">{es}</span><span lang="ar" dir="rtl">{ar}</span></div>
+          </article>;
+        })}
+      </div>
+    </div>
+  </section>;
+}
+function GrammarSpeechText({ text, active, range }) {
+  if (!active) return text;
+  if (!range || range.end <= range.start) return <span className="grammar-speaking-sentence">{text}</span>;
+  const start = Math.max(0, Math.min(text.length, range.start));
+  const end = Math.max(start, Math.min(text.length, range.end));
+  if (end <= start) return <span className="grammar-speaking-sentence">{text}</span>;
+  return <>{text.slice(0, start)}<mark className="grammar-speaking-word">{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
 function GrammarPage({ stage, focusLessonId }) {
-  const allLessons = currentLessons(stage);
-  const lessons = focusLessonId ? allLessons.filter(lesson => lesson.id === focusLessonId) : allLessons;
+  const lessons = currentLessons(stage);
   const [revealed, setRevealed] = useState({});
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [selectedLessonId, setSelectedLessonId] = useState(null);
+  const [speakingExample, setSpeakingExample] = useState(null);
+  const speechRunRef = useRef(0);
   const [masteryByStage, setMasteryByStage] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('hola-grammar-mastery') || '{}');
@@ -1044,6 +1092,17 @@ function GrammarPage({ stage, focusLessonId }) {
   useEffect(() => {
     try { localStorage.setItem('hola-grammar-mastery', JSON.stringify(masteryByStage)); } catch { /* storage is optional */ }
   }, [masteryByStage]);
+  useEffect(() => {
+    setSelectedLessonId(null);
+    setRevealed({});
+    setSpeakingExample(null);
+    speechRunRef.current += 1;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, [stage, focusLessonId]);
+  useEffect(() => () => {
+    speechRunRef.current += 1;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
   const masteredIds = Array.isArray(masteryByStage[stage]) ? masteryByStage[stage] : [];
   const mastered = new Set(masteredIds);
   const guides = lessons.map(lesson => ({
@@ -1061,6 +1120,38 @@ function GrammarPage({ stage, focusLessonId }) {
     const haystack = [lesson.heading, guide.title, guide.explanation, guide.practice, ...guide.examples.flat(), ...topicText].join(' ').toLocaleLowerCase();
     return matchesFilter && (!query.trim() || haystack.includes(query.trim().toLocaleLowerCase()));
   });
+  const selectedGuide = guides.find(item => item.lesson.id === selectedLessonId);
+  function openGrammarLesson(lessonId) {
+    speechRunRef.current += 1;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setSpeakingExample(null);
+    setSelectedLessonId(lessonId);
+    setRevealed({});
+    setQuery('');
+    setFilter('all');
+  }
+  function backToGrammarLessons() {
+    speechRunRef.current += 1;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setSpeakingExample(null);
+    setSelectedLessonId(null);
+    setRevealed({});
+  }
+  function playGrammarExample(lessonId, exampleIndex, text) {
+    const run = ++speechRunRef.current;
+    setSpeakingExample({ lessonId, exampleIndex, start: null, end: null });
+    const started = speakSpanish(text, {
+      onBoundary: (charIndex, charLength) => {
+        if (run !== speechRunRef.current) return;
+        const start = Math.max(0, Math.min(text.length, charIndex));
+        const nextSpace = text.indexOf(' ', start);
+        const end = Math.min(text.length, start + (charLength || (nextSpace < 0 ? text.length - start : nextSpace - start)));
+        setSpeakingExample({ lessonId, exampleIndex, start, end });
+      },
+      onEnd: () => { if (run === speechRunRef.current) setSpeakingExample(null); },
+    });
+    if (!started) setSpeakingExample(null);
+  }
   function toggleMastery(lessonId) {
     setMasteryByStage(value => {
       const current = new Set(value[stage] || []);
@@ -1077,7 +1168,9 @@ function GrammarPage({ stage, focusLessonId }) {
     <section className="grammar-hero">
       <div className="grammar-hero-copy">
         <span className="grammar-studio-kicker"><Sparkles size={15}/> GRAMMAR STUDIO <i/> {stage}</span>
-        <h2>{focusLessonId ? 'جرامر المحاضرة' : `قواعد ${stage} — افهمها وطبّقها`}</h2>
+        <h2>{selectedGuide ? selectedGuide.guide.title : `قواعد ${stage} — اختار درس وابدأ`}</h2>
+        <p className="grammar-hero-subtitle">{selectedGuide ? 'افهم الفكرة بصورة، وبعدها طبّقها على الأمثلة.' : 'كل درس ببطاقته وشرح بصري وأمثلة مسموعة.'}</p>
+        {selectedGuide && <button type="button" className="grammar-back-to-cards" onClick={backToGrammarLessons}><ArrowRight size={17}/> كل دروس القواعد</button>}
         <div className="grammar-hero-stats">
           <div><span>دروس</span><b>{lessons.length}</b></div>
           <div><span>محاور فرعية</span><b>{topicCount}</b></div>
@@ -1086,26 +1179,46 @@ function GrammarPage({ stage, focusLessonId }) {
         </div>
         <div className="grammar-progress-track" role="progressbar" aria-label="تقدم إتقان القواعد" aria-valuemin="0" aria-valuemax={Math.max(lessons.length, 1)} aria-valuenow={completedCount}><i style={{ width: `${lessons.length ? completedCount / lessons.length * 100 : 0}%` }}/></div>
       </div>
-      <div className="grammar-hero-art" aria-hidden="true"><span>GRAMÁTICA</span><b>¿?</b><i>ABC</i><em>¡</em></div>
+      <div className={`grammar-hero-art${selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? ' has-lesson-image' : ''}`} aria-hidden="true">{selectedGuide && grammarVisuals[selectedGuide.lesson.id]?.image ? <img src={grammarVisuals[selectedGuide.lesson.id].image} alt=""/> : <><span>GRAMÁTICA</span><b>{selectedGuide ? grammarVisuals[selectedGuide.lesson.id]?.symbol || '¿?' : '¿?'}</b><i>{selectedGuide ? selectedGuide.lesson.id : 'ABC'}</i><em>¡</em></>}</div>
     </section>
-    <section className="grammar-study-toolbar" aria-label="البحث والتصفية في القواعد">
+    {!selectedLessonId && <section className="grammar-study-toolbar" aria-label="البحث والتصفية في القواعد">
       <label className="grammar-search"><Search size={19}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ابحث في القواعد أو الأمثلة الإسبانية" aria-label="ابحث في قواعد الجرامر"/>{query && <button type="button" onClick={() => setQuery('')} aria-label="مسح البحث"><X size={16}/></button>}</label>
       <div className="grammar-filter-tabs" role="group" aria-label="تصفية القواعد">{filters.map(item => <button type="button" key={item.id} className={filter === item.id ? 'selected' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}><span>{item.label}</span><b>{item.count}</b></button>)}</div>
-    </section>
+    </section>}
     <div className="grammar-guide-list">
-      {visibleGuides.map(({ lesson, guide, topics }, index) => {
+      {!selectedLessonId && <div className="grammar-lesson-grid">{visibleGuides.map(({ lesson, guide, topics }, index) => {
+        const isMastered = mastered.has(lesson.id);
+        return <button type="button" className={`grammar-lesson-card ${isMastered ? 'is-mastered' : ''}`} key={lesson.id} onClick={() => openGrammarLesson(lesson.id)} aria-label={`افتح درس ${guide.title}`}>
+          <GrammarCardArtwork lessonId={lesson.id} title={guide.title} topic={topics[0]}/>
+          <div className="grammar-lesson-card-copy">
+            <div className="grammar-lesson-card-kicker"><span>{stage}</span><small>LECCIÓN {String(index + 1).padStart(2, '0')}</small></div>
+            <small className="grammar-lesson-card-name" lang="es" dir="ltr">{lesson.heading.split(" · ").slice(1).join(" · ")}</small>
+            <h3>{guide.title}</h3>
+            <p>{topics[0]?.note || guide.explanation}</p>
+            <div className="grammar-lesson-card-footer"><span><ListChecks size={15}/>{topics.length} محاور · {guide.examples.length} أمثلة</span><b>ابدأ الشرح <ChevronLeft size={16}/></b></div>
+            {isMastered && <span className="grammar-lesson-mastered"><CheckCircle2 size={14}/> متقنة</span>}
+          </div>
+        </button>;
+      })}</div>}
+      {selectedGuide && (() => {
+        const { lesson, guide, topics } = selectedGuide;
+        const index = guides.findIndex(item => item.lesson.id === lesson.id);
         const practice = grammarPracticeParts(guide.practice);
         const isMastered = mastered.has(lesson.id);
-        return <article className={`grammar-guide ${isMastered ? 'is-mastered' : ''}`} key={lesson.id}>
+        return <div className="grammar-selected-guide">
+          <button type="button" className="grammar-detail-back" onClick={backToGrammarLessons}><ArrowRight size={17}/> كل دروس {stage}</button>
+          <article className={`grammar-guide ${isMastered ? 'is-mastered' : ''}`} key={lesson.id}>
+
           <header className="grammar-guide-head">
             <span className="grammar-guide-index"><b>{String(index + 1).padStart(2, '0')}</b><small>RULE</small></span>
             <div className="grammar-guide-heading-copy">
-              <div className="grammar-guide-meta"><span className="level-pill">{stage}</span><small lang="es" dir="ltr">{lesson.heading.replace(/^A[12](?:\.\d)? · /, '')}</small></div>
+              <div className="grammar-guide-meta"><span className="level-pill">{stage}</span><small lang="es" dir="ltr">{lesson.heading.split(' · ').slice(1).join(' · ')}</small></div>
               <h3>{guide.title}</h3>
             </div>
             <button type="button" className={`grammar-mastery-button ${isMastered ? 'selected' : ''}`} aria-pressed={isMastered} onClick={() => toggleMastery(lesson.id)}><CheckCircle2 size={17}/><span>{isMastered ? 'متقنة' : 'علّمتها كمتقنة'}</span></button>
           </header>
           <div className="grammar-explanation"><GrammarText text={guide.explanation}/></div>
+          <GrammarVisualExplanation lessonId={lesson.id} guide={guide} topics={topics}/>
           {topics.length > 0 && <section className="grammar-focus-panel" aria-label={`محاور إضافية: ${guide.title}`}>
             <div className="grammar-section-heading"><div><span className="grammar-section-icon"><ListChecks size={16}/></span><h4>محاور القاعدة</h4></div><small>{topics.length} نقاط أساسية</small></div>
             <div className="grammar-focus-grid">{topics.map((topic, topicIndex) => <article className="grammar-focus-card" key={`${lesson.id}-topic-${topicIndex}`}>
@@ -1117,7 +1230,16 @@ function GrammarPage({ stage, focusLessonId }) {
           </section>}
           <section className="grammar-examples" aria-label={`أمثلة مترجمة: ${guide.title}`}>
             <div className="grammar-section-heading"><div><span className="grammar-section-icon"><AudioLines size={16}/></span><h4>أمثلة مترجمة</h4></div><small>إسباني يسار · عربي يمين</small></div>
-            <div className="grammar-example-list">{guide.examples.map(([es, ar], exampleIndex) => <div className="grammar-example-row" key={`${lesson.id}-${es}`}><span className="grammar-example-number">{String(exampleIndex + 1).padStart(2, '0')}</span><b lang="es" dir="ltr">{es}</b><span dir="rtl" lang="ar">{ar}</span><button type="button" onClick={() => speakSpanish(es)} aria-label={`اسمع المثال الإسباني: ${es}`} title="استمع للمثال"><Volume2 size={17}/></button></div>)}</div>
+            <div className="grammar-example-list">{guide.examples.map(([es, ar], exampleIndex) => {
+              const isSpeaking = speakingExample?.lessonId === lesson.id && speakingExample.exampleIndex === exampleIndex;
+              const range = isSpeaking && Number.isFinite(speakingExample.start) ? { start: speakingExample.start, end: speakingExample.end } : null;
+              return <div className={`grammar-example-row${isSpeaking ? ' is-speaking' : ''}`} key={`${lesson.id}-${es}`}>
+                <span className="grammar-example-number">{String(exampleIndex + 1).padStart(2, '0')}</span>
+                <b lang="es" dir="ltr"><GrammarSpeechText text={es} active={isSpeaking} range={range}/></b>
+                <span dir="rtl" lang="ar">{ar}</span>
+                <button type="button" className={isSpeaking ? 'is-speaking' : ''} onClick={() => playGrammarExample(lesson.id, exampleIndex, es)} aria-label={`${isSpeaking ? 'يُشغّل' : 'اسمع'} المثال الإسباني: ${es}`} aria-pressed={isSpeaking} title={isSpeaking ? 'جاري نطق المثال' : 'استمع للمثال'}><Volume2 size={17}/></button>
+              </div>;
+            })}</div>
           </section>
           <section className="grammar-practice" aria-label="تطبيق سريع">
             <span className="grammar-practice-icon"><Lightbulb size={19}/></span>
@@ -1125,9 +1247,10 @@ function GrammarPage({ stage, focusLessonId }) {
               {practice.answer && <><button className="grammar-reveal-button" type="button" aria-expanded={Boolean(revealed[lesson.id])} onClick={() => setRevealed(value => ({ ...value, [lesson.id]: !value[lesson.id] }))}>{revealed[lesson.id] ? <><Check size={16}/> إخفاء الحل</> : <><Sparkles size={16}/> اكشف الحل</>}</button>{revealed[lesson.id] && <strong className="grammar-practice-answer"><span className="grammar-answer-label">الإجابة</span><div className="grammar-answer-copy"><GrammarText text={practice.answer}/></div></strong>}</>}
             </div>
           </section>
-        </article>;
-      })}
-      {!visibleGuides.length && <section className="grammar-empty-state"><Search size={24}/><b>مفيش قاعدة مطابقة</b><span>جرّب كلمة تانية أو اعرض كل القواعد.</span><button type="button" onClick={() => { setQuery(''); setFilter('all'); }}>إظهار كل القواعد</button></section>}
+          </article>
+        </div>;
+      })()}
+      {!selectedLessonId && !visibleGuides.length && <section className="grammar-empty-state"><Search size={24}/><b>مفيش قاعدة مطابقة</b><span>جرّب كلمة تانية أو اعرض كل القواعد.</span><button type="button" onClick={() => { setQuery(''); setFilter('all'); }}>إظهار كل القواعد</button></section>}
     </div>
   </div>;
 }

@@ -16,6 +16,7 @@ import { lessonStories } from '../src/data/stories.js';
 import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences.js';
 import { compareSpanishReading } from '../src/data/speechPractice.js';
 import { timedTranscriptCues } from '../src/data/timedTranscripts.js';
+import { grammarVisuals } from '../src/data/grammarVisuals.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
 import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
 import { drawUniqueQuestions, uniqueQuestionPool } from '../src/data/examQuestions.js';
@@ -204,6 +205,15 @@ for (const [keyPath, text] of spanishQuestionFields) {
 }
 check(appSource.includes('function grammarPracticeParts(') && appSource.includes('اكشف الحل') && appSource.includes('grammar-practice-answer'), 'Grammar lessons must include an interactive self-check with a revealable answer');
 check(appSource.includes('function GrammarText(') && appSource.includes('grammarInlinePattern') && appSource.includes('hola-grammar-mastery') && appSource.includes('grammar-filter-tabs'), 'Grammar Studio must isolate embedded Spanish and provide searchable, filterable, saved mastery progress');
+check(appSource.includes('grammar-lesson-grid') && appSource.includes('grammar-lesson-card') && appSource.includes('openGrammarLesson') && appSource.includes('grammar-detail-back'), 'Grammar must open on selectable lesson cards and provide a clear way back from an individual lesson');
+check(appSource.includes('function GrammarVisualExplanation(') && appSource.includes('grammar-visual-example-grid') && appSource.includes('grammarVisuals[lessonId]'), 'Every grammar detail must include a visual rule map with the generated illustration selected for its lesson');
+check(appSource.includes('utterance.onboundary') && appSource.includes('function GrammarSpeechText(') && appSource.includes('grammar-speaking-word') && appSource.includes('playGrammarExample'), 'Grammar example playback must highlight the sentence and follow spoken word-boundary timing where the browser exposes it');
+for (const [lessonId] of Object.entries(lessonLibrary)) {
+  const art = grammarVisuals[lessonId];
+  check(Boolean(art?.symbol && art?.label && art?.tone), `${lessonId}: grammar lesson card must have its own visual motif`);
+  if (art?.image) check(existsSync(path.join(root, 'public', art.image.slice(1))), `${lessonId}: generated grammar illustration must exist locally`);
+}
+
 check(appSource.includes('sentence-of-day-pair') && appSource.includes('className="story-paired-row"') && appSource.includes('<b lang="es" dir="ltr">{current.spanish}</b>') && appSource.includes('<b className="flashcard-arabic" lang="ar" dir="rtl">{current.arabic}</b>') && appSource.includes('<p lang="es" dir="ltr">{sentence.es}</p>') && appSource.includes('<p className="story-line-arabic" lang="ar" dir="rtl">{sentence.ar}</p>'), 'Daily sentences, speaking stories, and level review cards must isolate Spanish LTR and Arabic RTL text');
 const directionStyles = await readFile(path.join(root, 'src/styles.css'), 'utf8');
 check(directionStyles.includes('.listening-lesson-menu{right:auto;left:0;direction:ltr') && directionStyles.includes('.listening-lesson-menu button{direction:ltr'), 'Spanish lesson menu must open and read from the physical left');
