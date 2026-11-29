@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "pages:fix-assets": "node scripts/fix-pages-reader-assets.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "extract:course-assets": "node scripts/extract-course-assets.mjs",
     "readers:import": "python3 scripts/import-book-readers.py",

@@ -465,16 +465,26 @@ function originalReaderForLesson(id) {
   return { course, unit: material.unit, title: material.title, lessonId: id, page: firstPage, src: siteAsset(`/materials/readers/${course}/index.html?unit=${encodeURIComponent(units.join(','))}#p${firstPage}`) };
 }
 
+function containReaderScroll(frame) {
+  const doc = frame?.contentDocument;
+  if (!doc?.head || doc.getElementById('lesson-reader-scroll-isolation')) return;
+  const style = doc.createElement('style');
+  style.id = 'lesson-reader-scroll-isolation';
+  style.textContent = 'html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;}';
+  doc.head.append(style);
+}
+
 function OriginalBookReader({ reader }) {
   return <section className="book-reader-panel" aria-label={`قارئ ${reader.unit}`}>
     <div className="book-reader-toolbar"><div><span className="book-reader-kicker"><BookOpen size={14}/> ملف الكتاب الأصلي · {reader.unit}</span><b lang="es" dir="ltr">{reader.title}</b><small>صفحات وأنشطة المحاضرة دي بس.</small></div></div>
-    <iframe title={`كتاب ${reader.unit} · ${reader.title}`} src={reader.src} loading="eager" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="autoplay" />
+    <iframe title={`كتاب ${reader.unit} · ${reader.title}`} src={reader.src} loading="eager" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="autoplay" onLoad={event => containReaderScroll(event.currentTarget)} />
   </section>;
 }
 
 function installReaderReturnControl(frame, onReturn) {
   const doc = frame.contentDocument;
   if (!doc) return;
+  containReaderScroll(frame);
   const toolbar = doc.querySelector('.top1') || doc.querySelector('.top');
   if (!toolbar) return;
   const existing = doc.getElementById('arena-reader-return');

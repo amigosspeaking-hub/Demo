@@ -625,7 +625,7 @@ button:disabled{cursor:not-allowed}
 .book-reader-toolbar b{display:block;font-size:11px;margin-top:4px;}
 .book-reader-kicker{display:flex;align-items:center;gap:5px;color:#829487;font-size:9px;}
 .book-reader-toolbar>button{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #e9e8e5;border-radius:8px;background:#fff;padding:7px 9px;color:#755355;font-size:9px;}
-.book-reader-panel iframe{display:block;width:100%;height:min(68vh,740px);min-height:300px;border:1px solid #e9e8e6;border-radius:11px;background:#fafaf9;}
+.book-reader-panel iframe{display:block;width:100%;height:min(68vh,740px);min-height:300px;border:1px solid #e9e8e6;border-radius:11px;background:#fafaf9;overscroll-behavior:contain;touch-action:pan-y;}
 .book-material-heading{display:flex;align-items:center;gap:10px;min-width:0;}
 .book-material-icon{width:34px;height:34px;border-radius:10px;background:#f1efeb;color:#824b4f;display:grid;place-items:center;flex:none;}
 .book-material-heading>div{min-width:0;}

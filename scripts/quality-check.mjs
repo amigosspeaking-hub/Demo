@@ -17,6 +17,7 @@ import { lessonSentenceBanks as vocabSentenceBanks } from '../src/data/sentences
 import { compareSpanishReading } from '../src/data/speechPractice.js';
 import { timedTranscriptCues } from '../src/data/timedTranscripts.js';
 import { siteAsset, siteImage } from '../src/data/siteAssets.js';
+import { rebaseReaderAssetPaths } from './fix-pages-reader-assets.mjs';
 import { grammarVisuals } from '../src/data/grammarVisuals.js';
 import { buildVocabularyExamples, findRelatedVocabularyExample, spanishPhraseOccurs } from '../src/data/vocabularyUtils.js';
 import { shuffleMatchColumn } from '../src/data/arcadeEngine.js';
@@ -31,6 +32,7 @@ function check(condition, message) {
 }
 check(siteAsset('/materials/test.mp3') === '/materials/test.mp3' && siteAsset('https://example.com/file') === 'https://example.com/file', 'Site asset helper must preserve root development paths and external URLs');
 check(siteImage('/images/grammar/test.webp') === '/images/grammar/test.webp?v=local' && siteImage('/images/grammar/test.webp?size=small#top') === '/images/grammar/test.webp?size=small&v=local#top', 'Image URLs must preserve query/fragments and include a build-specific cache key');
+check(rebaseReaderAssetPaths('<img src="/materials/books/A1.1/pages/p010.webp"><script>new Audio(\'/materials/books/A1.1/audio/a.mp3\')</script>', '/Demo') === '<img src="/Demo/materials/books/A1.1/pages/p010.webp"><script>new Audio(\'/Demo/materials/books/A1.1/audio/a.mp3\')</script>' && rebaseReaderAssetPaths('src="/Demo/materials/books/p.webp"', '/Demo') === 'src="/Demo/materials/books/p.webp"', 'Standalone book readers must rebase root-relative images/audio once, and only once, for GitHub Pages');
 
 const items = buildListeningItems(lessonLibrary);
 const itemIds = new Set(items.map((item) => item.id));
@@ -384,7 +386,7 @@ check(appSource.includes('courseBookMaterials as sourceCourseBookMaterials') && 
 const viteConfigSource = await readFile(path.join(root, 'vite.config.js'), 'utf8');
 const pagesWorkflowSource = await readFile(path.join(root, '.github/workflows/deploy-pages.yml'), 'utf8');
 check(viteConfigSource.includes("process.env.GITHUB_ACTIONS === 'true' ? '/Demo/' : '/'") && viteConfigSource.includes('__APP_BUILD_ID__') && viteConfigSource.includes('process.env.GITHUB_SHA?.slice(0, 8)'), 'GitHub Actions build must use the /Demo/ project base and inject a per-commit asset cache key');
-check(pagesWorkflowSource.includes('actions/upload-pages-artifact@v3') && pagesWorkflowSource.includes('actions/deploy-pages@v4') && pagesWorkflowSource.includes('path: dist') && pagesWorkflowSource.includes('pages: write'), 'GitHub Pages must publish the built Vite dist artifact through an Actions deployment');
+check(pagesWorkflowSource.includes('actions/upload-pages-artifact@v3') && pagesWorkflowSource.includes('actions/deploy-pages@v4') && pagesWorkflowSource.includes('path: dist') && pagesWorkflowSource.includes('npm run pages:fix-assets') && pagesWorkflowSource.includes('pages: write'), 'GitHub Pages must rebase bundled reader media and publish the built Vite dist artifact through Actions');
 check(appSource.includes("index >= 5 && index <= 8 ? 'A2.2'") && appSource.includes("index >= 9 && index <= 10 ? 'A2.3'"), 'A2 lessons 5–10 must open the restored A2.2 and A2.3 in-app readers');
 const importerSource = await readFile(path.join(root, 'scripts/import-book-readers.py'), 'utf8');
 check(importerSource.includes('def add_lesson_unit_filter') && importerSource.includes('UNITS.filter(unit => __lessonUnitKeys.has(unit.k))'), 'Reader import must preserve unit-only filtering in future imports');
