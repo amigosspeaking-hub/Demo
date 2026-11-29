@@ -2547,3 +2547,48 @@ button:focus-visible,input:focus-visible{outline-color:#bd655d}
 @media(max-width:650px){.grammar-hero{grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:18px;border-radius:19px;}.grammar-hero-art.has-lesson-image{width:100px;aspect-ratio:1;border-radius:15px;}.grammar-hero-subtitle{font-size:12px;}.grammar-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}.grammar-hero-stats>div{padding:8px;}.grammar-lesson-grid{gap:10px;}.grammar-lesson-card{min-height:170px;grid-template-columns:minmax(102px,.68fr) minmax(0,1.32fr);border-radius:15px;}.grammar-card-art{min-height:170px;}.grammar-card-art.has-generated-image>img{min-height:170px;}.grammar-art-mascot{left:8%;transform:scale(.82);transform-origin:bottom left;}.grammar-art-bubble{right:5%;width:82%;padding:8px;}.grammar-lesson-card-copy{padding:12px 10px 10px;}.grammar-lesson-card h3{font-size:14px;}.grammar-lesson-card-copy>p{font-size:10px;}.grammar-lesson-card-footer{font-size:9px;}.grammar-lesson-card-footer>b{font-size:10px;}.grammar-visual-explanation{padding:12px;}.grammar-visual-content{grid-template-columns:minmax(0,1fr);}.grammar-visual-content>.grammar-card-art{min-height:170px;aspect-ratio:1.8;}.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}.grammar-back-to-cards{min-height:34px;font-size:11px;}}
 @media(max-width:380px){.grammar-hero{grid-template-columns:minmax(0,1fr) 74px;padding:13px;}.grammar-hero-art.has-lesson-image{width:74px;}.grammar-hero h2{font-size:21px;}.grammar-lesson-card{grid-template-columns:95px minmax(0,1fr);}.grammar-card-art{min-height:158px;}.grammar-card-art.has-generated-image>img{min-height:158px;}.grammar-lesson-card-copy{padding:10px 8px;}.grammar-lesson-card-name{font-size:9px;}.grammar-lesson-card h3{font-size:13px;}.grammar-lesson-mastered{font-size:8px;}.grammar-visual-example{padding:10px;}}
 @media(prefers-reduced-motion:reduce){.grammar-audio-pulse,.grammar-example-row>button.is-speaking svg{animation:none;}}
+
+/* Container-based safeguards for preview panes and unusual phone/tablet widths. */
+html,body,#root,.app-shell{width:100%;max-width:100%;min-width:0;}
+.main-area,.page-content{min-width:0;max-width:100%;box-sizing:border-box;}
+.grammar-studio{width:100%;max-width:100%;min-width:0;container:grammarPage / inline-size;}
+.grammar-hero,.grammar-study-toolbar,.grammar-guide-list,.grammar-selected-guide,.grammar-guide,.grammar-lesson-grid,.grammar-lesson-card,.grammar-visual-explanation,.grammar-visual-content,.grammar-visual-example-grid{min-width:0;max-width:100%;}
+.grammar-guide-list,.grammar-selected-guide{width:100%;}
+.grammar-guide{width:100%;container:grammarGuide / inline-size;}
+.grammar-visual-explanation{width:100%;container:grammarVisual / inline-size;}
+.grammar-visual-content{grid-template-columns:minmax(0,1fr);}
+.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}
+.grammar-visual-example,.grammar-visual-example>bdi,.grammar-visual-example-translation>span{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.grammar-guide-head,.grammar-guide-heading-copy,.grammar-guide-meta,.grammar-explanation,.grammar-focus-panel,.grammar-examples,.grammar-practice{min-width:0;max-width:100%;}
+.grammar-guide-head h3,.grammar-lesson-card h3{overflow-wrap:anywhere;word-break:normal;}
+@container grammarPage (max-width:760px){
+  .grammar-hero{grid-template-columns:minmax(0,1fr) 84px;gap:10px;padding:16px;}
+  .grammar-hero-art.has-lesson-image{width:84px;aspect-ratio:1;border-radius:14px;}
+  .grammar-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .grammar-study-toolbar{grid-template-columns:minmax(0,1fr);}
+  .grammar-lesson-grid{grid-template-columns:minmax(0,1fr);}
+}
+@container grammarPage (max-width:430px){
+  .grammar-hero{grid-template-columns:minmax(0,1fr) 62px;padding:12px;}
+  .grammar-hero-art.has-lesson-image{width:62px;}
+  .grammar-hero h2{font-size:20px;}
+  .grammar-hero-stats>div{padding:7px;}
+  .grammar-lesson-card{grid-template-columns:minmax(84px,.62fr) minmax(0,1.38fr);}
+  .grammar-lesson-card-copy{padding:11px 9px;}
+}
+@container grammarGuide (max-width:520px){
+  .grammar-guide-head{grid-template-columns:44px minmax(0,1fr);gap:9px;padding-bottom:12px;}
+  .grammar-guide-index{width:42px;height:42px;}
+  .grammar-mastery-button{grid-column:1/-1;justify-self:start;min-height:35px;}
+  .grammar-guide-head h3{font-size:clamp(16px,5cqi,21px);}
+  .grammar-guide{padding:clamp(12px,4cqi,18px);gap:13px;}
+}
+@container grammarVisual (min-width:650px){
+  .grammar-visual-content{grid-template-columns:minmax(180px,.72fr) minmax(0,1.28fr);}
+  .grammar-visual-example-grid.has-contrast{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:760px){.main-area{width:100%;margin-inline-start:0;}.page-content{width:100%;padding-inline:clamp(10px,3.5vw,22px);}}
+@media(max-width:430px){.grammar-visual-explanation{padding:10px;}.grammar-visual-example{padding:10px;}}
+@container grammarGuide (max-width:520px){.grammar-focus-grid{grid-template-columns:minmax(0,1fr);gap:8px}.grammar-example-row{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;padding:9px}.grammar-example-row>b,.grammar-example-row>span[lang="ar"]{min-width:0;overflow-wrap:anywhere;}}
+@container grammarGuide (max-width:380px){.grammar-example-row{grid-template-columns:20px minmax(0,1fr) 32px;}.grammar-example-row>span[lang="ar"]{grid-column:2;grid-row:2;}.grammar-example-row>button{grid-column:3;grid-row:1/3;}}
+@container grammarVisual (max-width:480px){.grammar-visual-content{grid-template-columns:minmax(0,1fr);}.grammar-visual-content>.grammar-card-art{min-height:150px;aspect-ratio:1.8;}.grammar-visual-example-grid.has-contrast{grid-template-columns:minmax(0,1fr);}}
