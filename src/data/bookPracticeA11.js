@@ -2,7 +2,7 @@ export const bookPracticeA11 = [
   {
     number: 1, page: 141, topic: 'مفردات', title: 'كلمة تبدأ بكل حرف',
     instruction: 'Escribe palabras en español que empiecen por estas letras. Puedes usar el diccionario.',
-    note: 'اكتب كلمة إسبانية تبدأ بكل حرف. دي إجابات نموذجية؛ فيه كلمات تانية صحيحة.',
+    note: 'اكتب كلمة إسبانية تبدأ بكل حرف. دي إجابات نموذجية؛ فيه كلمات تانية صحيحة. ملاحظة: قائمة الكتاب لا تتضمن Ñ، رغم إنه حرف إسباني، فتقدر تضيف له كلمة للمراجعة.',
     content: ['A · B · C · D · E · F · G · H · I · J · K · L · M', 'N · O · P · Q · R · S · T · U · V · W · Y · Z'],
     answer: ['A amigo · B Barcelona · C casa · D día · E estudiante · F familia', 'G gracias · H hola · I isla · J jueves · K kilo · L libro', 'M Madrid · N nombre · O ocho · P profesor · Q queso · R restaurante', 'S sábado · T teléfono · U universidad · V Valencia · W web · Y yo · Z zapato'],
   },

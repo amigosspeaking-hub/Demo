@@ -9,6 +9,7 @@ import { lessonLibrary } from '../src/data/lessons.js';
 import bookActivities from '../src/data/bookActivities.json' with { type: 'json' };
 import { courseBookMaterials } from '../src/data/courseMaterials.js';
 import { bookPracticeA11 } from '../src/data/bookPracticeA11.js';
+import { bookPracticeAudioTranscripts } from '../src/data/bookPracticeAudioTranscripts.js';
 import { listeningArabicTranscripts } from '../src/data/listeningArabic.js';
 import { isSpanishText, transcriptSegments } from '../src/data/listeningTranscriptUtils.js';
 import { buildListeningItems, transcriptText } from '../src/data/listening.js';
@@ -88,7 +89,23 @@ const appSource = await readFile(path.join(root, 'src/App.jsx'), 'utf8');
 const bookPracticeComponent = await readFile(path.join(root, 'src/components/BookPracticePage.jsx'), 'utf8');
 check(bookPracticeA11.length === 28 && bookPracticeA11.every((item, index) => item.number === index + 1 && item.page >= 141 && item.page <= 147 && item.instruction && item.answer?.length), 'A1.1 unit 1 Más ejercicios must contain all 28 sourced exercises from pages 141–147, with an answer for each one');
 check(bookPracticeA11.filter(item => item.audio).length === 3 && bookPracticeA11.filter(item => item.audio).every(item => existsSync(path.join(root, 'public/materials/books', item.audioStage || 'A1.1', 'audio', item.audio))), 'Workbook listening tasks must use the original bundled Pista 32–34 recordings');
-check(appSource.includes("id: 'book-practice', label: 'تدريبات الكتاب'") && appSource.includes("active === 'book-practice'") && appSource.includes('return <BookPracticePage/>') && bookPracticeComponent.includes('import React, { useMemo, useState }') && bookPracticeComponent.includes('if (!selectedUnit) return') && bookPracticeComponent.includes('setSelectedUnit(unit.number)') && bookPracticeComponent.includes('aria-expanded={answerIsOpen}') && bookPracticeComponent.includes('toggleAnswer(item.number)'), 'The workbook practice destination must render a unit-card selector and each activity must reveal its answer independently under the classic JSX runtime');
+const workbookAudioItems = bookPracticeA11.filter(item => item.audio);
+check(workbookAudioItems.length === 3 && workbookAudioItems.every(item => {
+  const transcript = bookPracticeAudioTranscripts[item.audio];
+  return Boolean(transcript && transcript.spanish.length && transcript.spanish.length === transcript.arabic.length && transcript.arabic.every(line => /[\u0600-\u06ff]/u.test(line)));
+}), 'Each of the three workbook recordings must have a complete, line-aligned Spanish transcript and Arabic translation');
+check(Object.keys(bookPracticeAudioTranscripts).every(file => workbookAudioItems.some(item => item.audio === file)), 'Workbook audio transcript data must not contain recordings disconnected from an exercise');
+const a11Reader = await readFile(path.join(root, 'public/materials/readers/A1.1/index.html'), 'utf8');
+const a11TranscriptData = a11Reader.match(/const TRD = (\{[\s\S]*?\});\n/u);
+check(Boolean(a11TranscriptData), 'A1.1 reader must expose its original source-record transcript table');
+const sourceWorkbookTranscripts = JSON.parse(a11TranscriptData[1]);
+for (const item of workbookAudioItems) {
+  const original = sourceWorkbookTranscripts[item.audio];
+  check(Boolean(original), `${item.audio}: an original source transcript must exist in the A1.1 reader`);
+  const sourceLines = original.es.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+  check(JSON.stringify(bookPracticeAudioTranscripts[item.audio].spanish) === JSON.stringify(sourceLines), `${item.audio}: displayed Spanish transcript must exactly match the original reader transcript`);
+}
+check(appSource.includes("id: 'book-practice', label: 'تدريبات الكتاب'") && appSource.includes("active === 'book-practice'") && appSource.includes('return <BookPracticePage/>') && bookPracticeComponent.includes('import React, { useMemo, useState }') && bookPracticeComponent.includes('if (!selectedUnit) return') && bookPracticeComponent.includes('setSelectedUnit(unit.number)') && bookPracticeComponent.includes('aria-expanded={answerIsOpen}') && bookPracticeComponent.includes('aria-controls={`book-practice-answer-${item.number}`}') && bookPracticeComponent.includes('toggleAnswer(item.number)') && bookPracticeComponent.includes('book-practice-transcript') && bookPracticeComponent.includes('visibleRevealedCount') && bookPracticeComponent.includes('type="search"'), 'The workbook practice destination must render the classic JSX runtime, unit cards, searchable activities, a bilingual transcript, and an individually controlled answer per exercise');
 check(appSource.includes('function TranscriptCueText(') && appSource.includes('aria-current={active ? \'true\' : undefined}') && appSource.includes('onSeek?.(cue.start)'), 'Timed transcript captions must expose an accessible active state and seek to the cue start');
 check(appSource.includes('onTimeChange={setTranscriptTime}') && appSource.includes('onSeekReady={registerSeek}') && appSource.includes('onTimeChange?.(time)'), 'The original player and transcript must share live playback time and seek controls');
 check(!/اسألي|تسألي|اتكلمي|وصّفي|اطلبي|تطلبي|مستعدة|فاهمة/u.test(JSON.stringify(lessonLibrary)), 'Lesson objectives and prompts must address the learner in masculine wording');
