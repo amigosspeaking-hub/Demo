@@ -236,4 +236,30 @@
     background: transparent;
     box-shadow: none;
   }
+  .page-content-listening .native-audio-transcript.listening-tool-panel>header.transcript-panel-heading {
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 42px;
+    margin: 0;
+    padding: 9px 13px;
+    border-bottom: 1px solid #eee7dc;
+  }
+  .page-content-listening .transcript-panel-heading>span {
+    color: #a52027;
+    font: 800 10px/1.4 'DM Sans',sans-serif;
+    letter-spacing: .08em;
+  }
+  .page-content-listening .transcript-panel-heading>b {
+    color: #6e4a42;
+    font: 700 13px/1.5 'IBM Plex Sans Arabic',sans-serif;
+    letter-spacing: 0;
+  }
+  .page-content-listening .native-audio-transcript.listening-tool-panel .transcript-column-heads {
+    padding: 7px 9px 9px;
+  }
+  .page-content-listening .native-audio-transcript.listening-tool-panel .transcript-column-heads>span {
+    padding: 0 7px 5px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
 }
