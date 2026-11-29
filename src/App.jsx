@@ -11,7 +11,7 @@ import { compareSpanishReading } from './data/speechPractice.js';
 import { buildLevelCards, createCustomCard, getStudyCards, mergeStudyData, parseStudyDeck, serializeStudyDeck } from './data/studyDeck.js';
 import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStudyDuration, achievementProgress, localDayKey } from './data/progressUtils.js';
 import { courseBookMaterials as sourceCourseBookMaterials } from './data/courseMaterials.js';
-import { siteAsset, siteImage } from './data/siteAssets.js';
+import { siteAsset, siteBuildId, siteImage } from './data/siteAssets.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { drawUniqueQuestions } from './data/examQuestions.js';
@@ -462,7 +462,39 @@ function originalReaderForLesson(id) {
   const firstPage = material?.pages?.[0]?.page;
   const units = readerUnitsForLesson(id);
   if (!course || !firstPage || !units.length) return null;
-  return { course, unit: material.unit, title: material.title, lessonId: id, page: firstPage, src: siteAsset(`/materials/readers/${course}/index.html?unit=${encodeURIComponent(units.join(','))}#p${firstPage}`) };
+  return { course, unit: material.unit, title: material.title, lessonId: id, page: firstPage, src: siteAsset(`/materials/readers/${course}/index.html?unit=${encodeURIComponent(units.join(','))}&v=${encodeURIComponent(siteBuildId)}#p${firstPage}`) };
+}
+
+function useDocumentScrollLock() {
+  useEffect(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    const scrollY = window.scrollY;
+    const previousBody = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+      overscrollBehavior: body.style.overscrollBehavior,
+    };
+    const previousRoot = { overflow: root.style.overflow, overscrollBehavior: root.style.overscrollBehavior };
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    return () => {
+      Object.assign(body.style, previousBody);
+      Object.assign(root.style, previousRoot);
+      window.scrollTo(0, scrollY);
+    };
+  }, []);
 }
 
 function containReaderScroll(frame) {
@@ -516,52 +548,22 @@ function installReaderReturnControl(frame, onReturn) {
   toolbar.appendChild(button);
 }
 function DirectOriginalBookReader({ reader, onClose }) {
+  useDocumentScrollLock();
   useEffect(() => {
     const onKeyDown = event => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
-  return <section className="direct-book-reader" aria-label={`قارئ الكتاب الأصلي ${reader.unit}`}>
+  return createPortal(<section className="direct-book-reader" aria-label={`قارئ الكتاب الأصلي ${reader.unit}`}>
     <iframe title={`كتاب ${reader.unit} · ${reader.title}`} src={reader.src} loading="eager" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="autoplay" onLoad={event => installReaderReturnControl(event.currentTarget, onClose)} />
-  </section>;
+  </section>, document.body);
 }
 
 function LessonModal({ level = 'A1', lessonId = 'A1-0', onClose, onComplete, onSaveWord, savedWords = [], isCompleted = false, courseMode = false, courseIndex = 0, onCoursePrevious }) {
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState(null);
   const [readerOpen, setReaderOpen] = useState(false);
-  useEffect(() => {
-    const body = document.body;
-    const root = document.documentElement;
-    const scrollY = window.scrollY;
-    const previousBody = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      overflow: body.style.overflow,
-      overscrollBehavior: body.style.overscrollBehavior,
-    };
-    const previousRoot = {
-      overflow: root.style.overflow,
-      overscrollBehavior: root.style.overscrollBehavior,
-    };
-    root.style.overflow = 'hidden';
-    root.style.overscrollBehavior = 'none';
-    body.style.position = 'fixed';
-    body.style.top = `-${scrollY}px`;
-    body.style.left = '0';
-    body.style.right = '0';
-    body.style.width = '100%';
-    body.style.overflow = 'hidden';
-    body.style.overscrollBehavior = 'none';
-    return () => {
-      Object.assign(body.style, previousBody);
-      Object.assign(root.style, previousRoot);
-      window.scrollTo(0, scrollY);
-    };
-  }, []);
+  useDocumentScrollLock();
   const config = lessonLibrary[lessonId] || lessonLibrary[level === 'A2' ? 'A2-1' : 'A1-0'];
   const reader = originalReaderForLesson(lessonId);
   const courseStage = courseIndex <= 3 ? a1CourseStages[0] : courseIndex <= 6 ? a1CourseStages[1] : a1CourseStages[2];
