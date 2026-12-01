@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, Captions, Check, CheckCircle2, ChevronDown,
-  CircleHelp, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, RotateCcw, Volume2,
+  CircleHelp, CircleX, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, RotateCcw, Volume2,
 } from 'lucide-react';
 import { bookPracticeA11 } from '../data/bookPracticeA11.js';
 import { bookPracticeAudioTranscripts } from '../data/bookPracticeAudioTranscripts.js';
@@ -86,12 +86,20 @@ function modelAnswerFor(field) {
   }).join(' / ');
 }
 
+// Keep embedded Spanish as complete LTR runs; isolate list separators before RTL layout can reorder the words.
+const latinRunPattern = /[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*(?:(?:[ \t]*[.,;:!?·،؛/–—-]+[ \t]*|[ \t]+و[ \t]*)[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*)*(?:[.,;:!?]+)?/gu;
+const arabicRunPattern = /[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*(?:[.,;:!?·،؛/–—-]+[ \t]*[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*)*(?:[.,;:!?]+)?/gu;
+
+function normalizeInlineSpanishLists(text) {
+  return String(text ?? '').replace(/(?<=[\p{Script=Latin}\d])[ \t]+و[ \t]*(?=[\p{Script=Latin}\d])/gu, ' · ');
+}
+
 function ArabicCopy({ text }) {
-  const value = String(text ?? '');
+  const value = normalizeInlineSpanishLists(text);
+  if (isSpanishText(value)) return <bdi lang="es" dir="ltr">{value}</bdi>;
   const parts = [];
-  const latinTokens = /[\p{Script=Latin}\d]+(?:[./-][\p{Script=Latin}\d]+)*/gu;
   let cursor = 0;
-  for (const match of value.matchAll(latinTokens)) {
+  for (const match of value.matchAll(latinRunPattern)) {
     const index = match.index ?? 0;
     if (index > cursor) parts.push(value.slice(cursor, index));
     parts.push(<bdi key={`${index}-${match[0]}`} lang="es" dir="ltr">{match[0]}</bdi>);
@@ -102,19 +110,25 @@ function ArabicCopy({ text }) {
 }
 
 function BilingualCopy({ text }) {
-  const value = String(text ?? '');
-  const parts = [];
-  const scriptRuns = /[\p{Script=Arabic}\p{M}٠-٩]+|[\p{Script=Latin}\p{M}0-9]+/gu;
+  const value = normalizeInlineSpanishLists(text);
+  const runs = [];
+  for (const match of value.matchAll(latinRunPattern)) runs.push({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length, dir: 'ltr', lang: 'es', text: match[0] });
+  for (const match of value.matchAll(arabicRunPattern)) runs.push({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length, dir: 'rtl', lang: 'ar', text: match[0] });
+  runs.sort((left, right) => left.start - right.start);
+  if (!runs.length) return value;
+
+  const segments = [];
   let cursor = 0;
-  for (const match of value.matchAll(scriptRuns)) {
-    const index = match.index ?? 0;
-    if (index > cursor) parts.push(value.slice(cursor, index));
-    const arabic = /\p{Script=Arabic}/u.test(match[0]);
-    parts.push(<bdi key={`${index}-${match[0]}`} lang={arabic ? 'ar' : 'es'} dir={arabic ? 'rtl' : 'ltr'}>{match[0]}</bdi>);
-    cursor = index + match[0].length;
+  for (const run of runs) {
+    if (run.start < cursor) continue;
+    const gap = value.slice(cursor, run.start);
+    if (segments.length) segments[segments.length - 1].text += gap;
+    else run.text = gap + run.text;
+    segments.push(run);
+    cursor = run.end;
   }
-  if (cursor < value.length) parts.push(value.slice(cursor));
-  return <>{parts}</>;
+  if (cursor < value.length) segments[segments.length - 1].text += value.slice(cursor);
+  return <>{segments.map((segment, index) => <bdi key={`${segment.dir}-${index}`} lang={segment.lang} dir={segment.dir}>{segment.text}</bdi>)}</>;
 }
 
 function ModelFeedback({ answer, inline = false }) {
@@ -128,6 +142,12 @@ function AnswerReveal({ answer, inline = false }) {
   return <span className={className} dir={direction}><span className="workbook-bilingual-copy" dir={direction}><BilingualCopy text={answer}/></span></span>;
 }
 
+function WorkbookResultIcon({ outcome }) {
+  if (outcome === 'correct') return <CheckCircle2 size={14} aria-hidden="true"/>;
+  if (outcome === 'incorrect') return <CircleX size={14} aria-hidden="true"/>;
+  return <CircleHelp size={14} aria-hidden="true"/>;
+}
+
 function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, inline = false, showModelAnswer = false }) {
   const key = workbookAnswerKey(activityNumber, field.id);
   const id = `workbook-field-${safeId(key)}`;
@@ -139,6 +159,9 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   const selectDirection = selectedOption && isSpanishText(selectedOption.label) ? 'ltr' : 'rtl';
   const invalid = outcome === 'incorrect' || outcome === 'unanswered';
   const resultClass = outcome ? ` is-${outcome}` : '';
+  const outcomeLabel = outcome === 'correct' ? 'إجابة صحيحة' : outcome === 'incorrect' ? 'إجابة غير صحيحة' : outcome === 'unanswered' ? 'بدون إجابة' : '';
+  const outcomeMark = outcome && <span className={`workbook-field-status-mark is-${outcome}`} role="img" aria-label={outcomeLabel} title={outcomeLabel}><WorkbookResultIcon outcome={outcome}/></span>;
+  const outcomeStatus = outcome && <span className={`workbook-field-status is-${outcome}`} lang="ar" dir="rtl"><WorkbookResultIcon outcome={outcome}/><span>{outcomeLabel}</span></span>;
   const common = {
     id,
     'aria-label': field.prompt,
@@ -183,6 +206,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
 
   if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
     {revealInPlace ? <AnswerReveal answer={modelAnswer} inline/> : input}
+    {outcomeMark}
     {!revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
     {hiddenFeedback}
   </span>;
@@ -193,6 +217,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
       <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
     </div>}
     {revealInPlace ? <AnswerReveal answer={modelAnswer}/> : input}
+    {outcomeStatus}
     {showModelAnswer && modelAnswer && field.type === 'checkbox' && <ModelFeedback answer={modelAnswer}/>}
     {hiddenFeedback}
   </div>;
