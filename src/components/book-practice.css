@@ -234,6 +234,7 @@
 .workbook-item-note svg,.workbook-review-note svg{flex:none;margin-top:2px;color:#a77c3f}
 .workbook-open-fields,.workbook-matching-list,.workbook-sequence-list,.workbook-repeat-grid,.workbook-identity-questions{display:grid;gap:7px;margin-top:9px}
 .workbook-field{display:grid;gap:5px;min-width:0;padding:7px 8px;border:1px solid #eeeae2;border-radius:8px;background:#fff}
+.workbook-field>.workbook-text-input,.workbook-field>.workbook-select,.workbook-field>.workbook-textarea{align-self:start}
 .workbook-field.is-correct{border-color:#b9d5b5;background:#f4faf2}
 .workbook-field.is-incorrect{border-color:#e3b9aa;background:#fff5f1}
 .workbook-field.is-unanswered{border-color:#e7d2a6;background:#fffaf0}
@@ -258,6 +259,8 @@
 .workbook-text-input,.workbook-select,.workbook-textarea{display:block;width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid #e5dfd3;border-radius:7px;background:#fffefa;color:#44383a;font-size:12px;line-height:1.5;transition:border-color .15s,box-shadow .15s,background .15s}
 .workbook-text-input:focus,.workbook-select:focus,.workbook-textarea:focus{border-color:#bd914f;background:#fff;outline:none;box-shadow:0 0 0 3px #dfc59b35}
 .workbook-select{direction:rtl;cursor:pointer}
+.workbook-text-input.is-model-revealed,.workbook-select.is-model-revealed{border-color:#cfe0c8;background:#f2f8ef;color:#416642;font-weight:800;opacity:1;-webkit-text-fill-color:#416642;cursor:default}
+.workbook-select.is-model-revealed{font-size:11px}
 .workbook-textarea{min-height:66px;resize:vertical;line-height:1.7}
 .workbook-field-feedback{display:block;color:#9a4c3b;font-size:10px;line-height:1.55}
 .workbook-field-feedback bdi,.workbook-inline-feedback bdi{color:#70444a;font-weight:800}
@@ -489,6 +492,7 @@
 .workbook-column-single .book-exercise-stimulus p{font-size:clamp(12px,1.3vw,14px);line-height:1.8;overflow-wrap:normal;word-break:normal}
 .workbook-column-single .workbook-field-label{font-size:12px;line-height:1.8;overflow-wrap:normal;word-break:normal}
 .workbook-column-single .workbook-text-input,.workbook-column-single .workbook-select,.workbook-column-single .workbook-textarea{min-height:42px;font-size:14px}
+.workbook-column-single .workbook-select.is-model-revealed{font-size:11px}
 .workbook-page-actions.single-exercise-actions{grid-template-columns:minmax(0,1fr) auto;margin:12px 0 0;padding:12px}
 .workbook-page-actions.single-exercise-actions .workbook-page-action-note{font-size:10px}
 .workbook-answer-reveal{display:flex;align-items:center;min-width:0;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #cfe0c8;border-radius:8px;background:#f2f8ef;color:#416642;font-size:13px;font-weight:800;line-height:1.7;overflow-wrap:anywhere;unicode-bidi:isolate}

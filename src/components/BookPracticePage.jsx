@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, Captions, Check, CheckCircle2, ChevronDown,
   CircleHelp, CircleX, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, RotateCcw, Volume2,
@@ -186,15 +186,29 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   const value = answers[key] ?? (field.type === 'checkbox' ? false : '');
   const outcome = fieldResult?.[key];
   const modelAnswer = modelAnswerFor(field);
-  const selectedOption = field.options?.find(option => option.value === value);
+  const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.manual && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
+  const modelOption = field.options?.find(option => option.value === field.accepted?.[0]) || field.options?.find(option => option.label === modelAnswer);
+  const selectValue = revealInPlace && field.type === 'select' ? modelOption?.value ?? field.accepted?.[0] ?? '' : value;
+  const selectedOption = field.options?.find(option => option.value === selectValue);
   const selectDirection = selectedOption && isSpanishText(selectedOption.label) ? 'ltr' : 'rtl';
   const invalid = outcome === 'incorrect' || outcome === 'unanswered';
   const resultClass = outcome && !showModelAnswer ? ` is-${outcome}` : '';
+  const inlineControlRef = useRef(null);
+  const inlineControlSize = useRef(null);
+  useLayoutEffect(() => {
+    if (!inline || showModelAnswer || !inlineControlRef.current || !['select', 'text'].includes(field.type)) return;
+    const rect = inlineControlRef.current.getBoundingClientRect();
+    if (rect.width && rect.height) inlineControlSize.current = { width: rect.width, height: rect.height };
+  }, [field.type, inline, showModelAnswer, value]);
+  const stableInlineStyle = inline && revealInPlace && inlineControlSize.current
+    ? { width: `${inlineControlSize.current.width}px`, height: `${inlineControlSize.current.height}px` }
+    : undefined;
   const common = {
     id,
-    'aria-label': field.prompt,
-    'aria-invalid': invalid ? 'true' : undefined,
-    'aria-describedby': invalid ? feedbackId : undefined,
+    ref: ['select', 'text'].includes(field.type) ? inlineControlRef : undefined,
+    'aria-label': revealInPlace ? `الإجابة النموذجية: ${field.prompt}` : field.prompt,
+    'aria-invalid': invalid && !showModelAnswer ? 'true' : undefined,
+    'aria-describedby': invalid && !showModelAnswer ? feedbackId : undefined,
     onChange: event => onChange(activityNumber, field.id, field.type === 'checkbox' ? event.target.checked : event.target.value),
   };
 
@@ -203,7 +217,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
 
   let input;
   if (field.type === 'select') {
-    input = <select {...common} className="workbook-select" value={value} dir={selectDirection} style={{ direction: selectDirection, textAlign: selectDirection === 'ltr' ? 'left' : 'right' }}>
+    input = <select {...common} className={`workbook-select${revealInPlace ? ' is-model-revealed' : ''}`} value={selectValue} disabled={revealInPlace} dir={selectDirection} style={{ direction: selectDirection, textAlign: selectDirection === 'ltr' ? 'left' : 'right', ...stableInlineStyle }}>
       <option value="" dir="rtl">اختر إجابتك…</option>
       {field.options.map(option => <option key={option.value} value={option.value} lang={isSpanishText(option.label) ? 'es' : undefined} dir={isSpanishText(option.label) ? 'ltr' : 'rtl'}>{option.label}</option>)}
     </select>;
@@ -226,15 +240,12 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   } else if (field.type === 'textarea') {
     input = <textarea {...common} className="workbook-textarea" value={value} rows={field.rows || 2} placeholder={field.placeholder || 'اكتب إجابتك…'} dir="auto"/>;
   } else {
-    input = <input {...common} className={`workbook-text-input${inline ? ' workbook-inline-input' : ''}`} type="text" value={value} placeholder={field.placeholder || (inline ? '…' : 'اكتب إجابتك…')} autoComplete="off" dir="auto"/>;
+    input = <input {...common} className={`workbook-text-input${inline ? ' workbook-inline-input' : ''}${revealInPlace ? ' is-model-revealed' : ''}`} type="text" value={revealInPlace ? modelAnswer : value} placeholder={field.placeholder || (inline ? '…' : 'اكتب إجابتك…')} autoComplete="off" disabled={revealInPlace} dir={revealInPlace ? (isSpanishText(modelAnswer) ? 'ltr' : 'rtl') : 'auto'} style={stableInlineStyle}/>;
   }
 
-  const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.manual && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
   const showScoredAnswer = Boolean(outcome) && !showModelAnswer;
   const scoredAnswer = showScoredAnswer ? learnerAnswerFor(field, value, outcome) : '';
-  const displayedAnswer = showScoredAnswer
-    ? <AnswerReveal answer={scoredAnswer} inline={inline} outcome={outcome}/>
-    : revealInPlace ? <AnswerReveal answer={modelAnswer} inline={inline}/> : input;
+  const displayedAnswer = showScoredAnswer ? <AnswerReveal answer={scoredAnswer} inline={inline} outcome={outcome}/> : input;
   const hiddenFeedback = invalid && <span className="sr-only" id={feedbackId}>{outcome === 'unanswered' ? 'لسه ما كتبتش إجابة.' : <>الإجابة المقبولة: <bdi lang="es" dir="ltr">{expectedLabel(field)}</bdi></>}</span>;
 
   if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
