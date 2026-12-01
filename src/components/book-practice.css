@@ -378,10 +378,20 @@
 .workbook-individual-solution>button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:36px;padding:6px 9px;border:1px solid #e4dac6;border-radius:8px;background:#fff9ef;color:#724649;font-size:10px;font-weight:800;cursor:pointer}
 .workbook-individual-solution>button:hover{border-color:#c5a776;background:#fff3df}
 .workbook-individual-solution>button>span{display:grid;min-width:22px;height:21px;place-items:center;margin-inline-start:auto;padding:0 5px;border-radius:6px;background:#f0e6d4;color:#8d673d;font:800 9px 'DM Sans',sans-serif}
-.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:5px 7px;border:1px solid #dce8d6;border-radius:6px;background:#f4faf1;color:#56714f;font-size:9px;line-height:1.55;direction:rtl;overflow-wrap:anywhere}
-.workbook-model-feedback>b{flex:none;color:#496c48;white-space:nowrap}
+.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;min-width:0;padding:7px 8px;border:1px solid #dce8d6;border-radius:7px;background:#f4faf1;color:#56714f;font-size:9px;line-height:1.6;direction:rtl;text-align:right;overflow-wrap:anywhere}
+.workbook-model-feedback>.workbook-model-label{display:block;color:#496c48;font-weight:800}
 .workbook-model-feedback bdi{min-width:0;max-width:100%;overflow-wrap:anywhere}
-.workbook-inline-feedback.workbook-model-feedback{flex:0 0 100%;margin-top:2px}
+.workbook-model-content,.workbook-model-copy{display:block;min-width:0}
+.workbook-model-content{display:grid;gap:5px}
+.workbook-model-line,.workbook-model-note{display:block;min-width:0;padding:5px 7px;border:1px solid #e0eadc;border-radius:5px;background:#fff}
+.workbook-model-pair-list{display:grid;gap:4px;min-width:0;direction:ltr}
+.workbook-model-pair-heading,.workbook-model-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px;min-width:0}
+.workbook-model-pair-heading{padding:0 6px 2px;color:#66745f;font-size:8px;font-weight:800}
+.workbook-model-pair{padding:5px 7px;border:1px solid #e0eadc;border-radius:5px;background:#fff;font-size:10px}
+.workbook-model-line,.workbook-model-note{font-size:10px}
+.workbook-model-pair>bdi:first-child{text-align:left;font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-model-pair>bdi:last-child{text-align:right}
+.workbook-inline-feedback.workbook-model-feedback{margin-top:3px}
 .workbook-reviewed-button{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:6px 8px;border:1px solid #d7e4d1;border-radius:7px;background:#edf6e9;color:#53704c;font-size:9px;font-weight:800}
 .workbook-page-actions{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 16px;padding:10px 11px;border:1px solid #e5dac3;border-radius:11px;background:#fffdf8;box-shadow:0 6px 18px #46362816}
 .workbook-page-button-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
@@ -483,8 +493,8 @@
 .workbook-answer-reveal[dir="ltr"]{justify-content:flex-start;text-align:left;font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
 .workbook-answer-reveal[dir="rtl"]{justify-content:flex-start;text-align:right}
 .workbook-answer-reveal.is-inline{display:inline-flex;min-height:31px;margin:1px 3px;padding:3px 8px;vertical-align:middle;font-size:11px;line-height:1.5}
-.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;border:1px solid #dce8d6;border-radius:7px;background:#f4faf1;color:#56714f;font-size:10px;line-height:1.65;direction:rtl;text-align:right;unicode-bidi:isolate}
-.workbook-model-feedback>bdi:first-child{flex:none;color:#496c48;font-weight:800}
+.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:7px;min-width:0;padding:8px 9px;border:1px solid #dce8d6;border-radius:7px;background:#f4faf1;color:#56714f;font-size:10px;line-height:1.65;direction:rtl;text-align:right;unicode-bidi:isolate}
+.workbook-model-feedback>.workbook-model-label{display:block;color:#496c48;font-weight:800}
 .workbook-bilingual-copy{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere;unicode-bidi:isolate}
 .workbook-bilingual-copy bdi[dir="ltr"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
 .workbook-arabic-help bdi,.workbook-item-note bdi,.workbook-review-note bdi{unicode-bidi:isolate}

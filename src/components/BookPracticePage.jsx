@@ -140,7 +140,27 @@ function BilingualCopy({ text }) {
 
 function ModelFeedback({ answer, inline = false }) {
   const className = inline ? 'workbook-inline-feedback workbook-model-feedback' : 'workbook-field-feedback workbook-model-feedback';
-  return <small className={className} lang="ar" dir="rtl"><bdi lang="ar" dir="rtl">الإجابة النموذجية:</bdi><span className="workbook-bilingual-copy" dir={isSpanishText(answer) ? 'ltr' : 'rtl'}><BilingualCopy text={answer}/></span></small>;
+  const segments = String(answer).split(/\s*(?:;|·|\n)\s*/u).map(segment => segment.trim()).filter(Boolean);
+  const parsed = segments.map(text => {
+    const equalsIndex = text.indexOf('=');
+    const spanish = equalsIndex > 0 ? text.slice(0, equalsIndex).trim() : '';
+    const arabic = equalsIndex > 0 ? text.slice(equalsIndex + 1).trim() : '';
+    return { text, spanish, arabic, bilingualPair: Boolean(spanish && arabic && isSpanishText(spanish) && /[\u0600-\u06ff]/u.test(arabic)) };
+  });
+  const pairs = parsed.filter(segment => segment.bilingualPair);
+  const notes = parsed.filter(segment => !segment.bilingualPair);
+  return <small className={className} lang="ar" dir="rtl">
+    <b className="workbook-model-label">الإجابة النموذجية:</b>
+    {pairs.length >= 2 ? <span className="workbook-model-content">
+      <span className="workbook-model-pair-list" role="table" aria-label="ترجمات إسبانية وعربية">
+        <span className="workbook-model-pair-heading" role="row"><bdi lang="es" dir="ltr" role="columnheader">ESPAÑOL</bdi><bdi lang="ar" dir="rtl" role="columnheader">المعنى بالعربي</bdi></span>
+        {pairs.map((pair, index) => <span className="workbook-model-pair" role="row" key={`${index}-${pair.spanish}`}><bdi lang="es" dir="ltr" role="cell">{pair.spanish}</bdi><bdi lang="ar" dir="rtl" role="cell">{pair.arabic}</bdi></span>)}
+      </span>
+      {notes.map((note, index) => <span className="workbook-model-note" key={`${index}-${note.text}`}><BilingualCopy text={note.text}/></span>)}
+    </span> : segments.length > 1 ? <span className="workbook-model-content">
+      {parsed.map((segment, index) => <span className="workbook-model-line" key={`${index}-${segment.text}`}><BilingualCopy text={segment.text}/></span>)}
+    </span> : <span className="workbook-model-copy"><BilingualCopy text={answer}/></span>}
+  </small>;
 }
 
 function AnswerReveal({ answer, inline = false, outcome }) {
