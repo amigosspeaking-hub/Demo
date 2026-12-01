@@ -206,7 +206,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
     input = <input {...common} className={`workbook-text-input${inline ? ' workbook-inline-input' : ''}`} type="text" value={value} placeholder={field.placeholder || (inline ? '…' : 'اكتب إجابتك…')} autoComplete="off" dir="auto"/>;
   }
 
-  const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
+  const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.manual && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
   const showScoredAnswer = Boolean(outcome) && !showModelAnswer;
   const scoredAnswer = showScoredAnswer ? learnerAnswerFor(field, value, outcome) : '';
   const displayedAnswer = showScoredAnswer
@@ -217,6 +217,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
     {displayedAnswer}
     {!showScoredAnswer && !revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
+    {showModelAnswer && modelAnswer && field.manual && <ModelFeedback answer={modelAnswer} inline/>}
     {hiddenFeedback}
   </span>;
 
@@ -226,7 +227,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
       <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace || showScoredAnswer ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
     </div>}
     {displayedAnswer}
-    {showModelAnswer && modelAnswer && field.type === 'checkbox' && <ModelFeedback answer={modelAnswer}/>}
+    {showModelAnswer && modelAnswer && (field.manual || field.type === 'checkbox') && <ModelFeedback answer={modelAnswer}/>}
     {hiddenFeedback}
   </div>;
 }
@@ -325,6 +326,8 @@ function ExerciseCard({ item, config, answers, result, shownSolution, reviewed, 
   const checkableFields = (config.fields || []).filter(field => !field.manual);
   const incorrectHere = checkableFields.some(field => fieldResult?.[workbookAnswerKey(item.number, field.id)] === 'incorrect');
   const hasResult = Boolean(result);
+  const hasWrittenModelAnswers = (config.fields || []).some(field => field.manual && field.type === 'textarea' && field.modelAnswer);
+  const solutionLabel = shownSolution ? 'إخفاء النموذج' : hasWrittenModelAnswers ? 'إظهار النموذج تحت إجابتك' : 'إظهار الإجابات في مكانها';
   const sourceImage = siteImage(siteAsset(`/materials/books/A1.1/pages/p${String(item.page).padStart(3, '0')}.webp`));
   const solutionId = `workbook-solution-${item.number}`;
 
@@ -347,7 +350,7 @@ function ExerciseCard({ item, config, answers, result, shownSolution, reviewed, 
     {config.note && <p className="workbook-review-note" lang="ar" dir="rtl"><CircleHelp size={15}/><span><ArabicCopy text={config.note}/></span></p>}
     <div className="workbook-individual-solution">
       <button type="button" aria-expanded={shownSolution} aria-controls={solutionId} aria-label={`${shownSolution ? 'إخفاء' : 'إظهار'} حل التمرين ${displayNumber}`} onClick={() => onToggleSolution(item.number)}>
-        {shownSolution ? <EyeOff size={16}/> : <Eye size={16}/>} {shownSolution ? 'إخفاء النموذج في مكانه' : 'إظهار الإجابات في مكانها'} <span>{String(displayNumber).padStart(2, '0')}</span>
+        {shownSolution ? <EyeOff size={16}/> : <Eye size={16}/>} {solutionLabel} <span>{String(displayNumber).padStart(2, '0')}</span>
       </button>
       {shownSolution && config.fields?.some(field => field.manual) && <button type="button" className="workbook-reviewed-button" aria-pressed={reviewed} onClick={() => onMarkReviewed(item.number)}>{reviewed ? <><Check size={14}/> تمت المراجعة</> : 'علّم أني راجعت النموذج'}</button>}
     </div>
