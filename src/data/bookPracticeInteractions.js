@@ -93,7 +93,7 @@ const unitOneInteractions = {
     ].map(([id, prompt, accepted]) => choice(id, prompt, accepted, spanish([['él', 'هو'], ['ella', 'هي']]), { type: 'radio' })),
   },
   5: {
-    layout: 'open-fields', note: 'إجابة شخصية؛ لا يوجد حل واحد صحيح. اكتب خمس جمل عن أشخاص تعرفهم، ثم قارنها بالنموذج بعد التصحيح.',
+    layout: 'open-fields',
     fields: ['a', 'b', 'c', 'd', 'e'].map((id, index) => manual(id, `${id} · الجملة ${index + 1}`, { placeholder: 'الاسم + المهنة + مكان العمل…', rows: 2, modelAnswer: ['Mi hermana es profesora y trabaja en una escuela.', 'Mi tío es médico y trabaja en un hospital.', 'Mi amiga es camarera y trabaja en un restaurante.', 'Mi vecino es científico y trabaja en un laboratorio.', 'Mi prima es recepcionista y trabaja en un hotel.'][index] })),
   },
   6: {
@@ -113,7 +113,7 @@ const unitOneInteractions = {
     ], { modelAnswer: correct })),
   },
   8: {
-    layout: 'open-fields', note: 'جاوب عن بياناتك أنت. الإجابات الشخصية لا تُقاس بمثال Federica؛ راجع النموذج للتأكد من تركيب الجملة فقط.',
+    layout: 'open-fields',
     fields: [
       ['name', '¿Cómo te llamas?', 'Me llamo…'], ['age', '¿Cuántos años tienes?', 'Tengo … años'], ['job', '¿En qué trabajas?', 'Soy…'],
       ['nationality', '¿Eres española?', 'Sí, soy… / No, soy…'], ['email', '¿Tienes correo electrónico?', 'Sí, mi correo es…'],
@@ -294,7 +294,7 @@ const unitOneInteractions = {
     fields: people.flatMap(([name], index) => [manual(`${name}-job`, `${name} · Profesión`, { placeholder: 'اكتب المهنة بالإسباني…', modelAnswer: peopleSpanish[index][0] }), manual(`${name}-nationality`, `${name} · Nacionalidad`, { placeholder: 'اكتب الجنسية بالإسباني…', modelAnswer: peopleSpanish[index][1] })]),
   },
   25: {
-    layout: 'open-fields', note: 'اكتب عن 3 أشخاص مهمين بالنسبة لك. الإجابات شخصية، ولن أضعها صح أو غلط آليًا.',
+    layout: 'open-fields',
     fields: ['a', 'b', 'c'].map((id, index) => manual(id, `الشخص ${index + 1}`, { placeholder: 'الاسم، العمر، الجنسية، والمهنة…', rows: 3, modelAnswer: ['Mi mejor amiga se llama Sara. Tiene 25 años, es egipcia y es profesora.', 'Mi hermano se llama Omar. Tiene 30 años, es egipcio y es médico.', 'Mi profesora de español se llama Ana. Tiene 40 años, es española y es profesora.'][index] })),
   },
   26: {
@@ -307,14 +307,14 @@ const unitOneInteractions = {
     ].map(([id, prompt, correct]) => choice(id, prompt, correct, verbOptions)),
   },
   27: {
-    layout: 'translation-pairs', note: 'اختار عشر كلمات من الوحدة واكتب ترجمتك أنت. النشاط مفتوح: راجع المعنى والقواعد، وليس هناك ترجمة وحيدة لكل اختيار.',
+    layout: 'translation-pairs',
     fields: Array.from({ length: 10 }, (_, index) => ({
       id: `word-${index + 1}`, prompt: `الكلمة ${index + 1}`, type: 'pair', manual: true,
       parts: [manual(`es-${index + 1}`, 'Español', { placeholder: 'كلمة أو تعبير…', modelAnswer: translationExamples[index][0] }), manual(`ar-${index + 1}`, 'ترجمتك', { placeholder: 'اكتب معناها…', modelAnswer: translationExamples[index][1] })],
     })),
   },
   28: {
-    layout: 'open-fields', showStimulus: false, note: 'صنّف الكلمات العشر التي كتبتها في النشاط 27. ده نشاط لغوي شخصي، لذلك لا يُحسب ضمن الصح والغلط الآلي.',
+    layout: 'open-fields', showStimulus: false,
     fields: [manual('similar-arabic', 'PALABRAS PARECIDAS AL ÁRABE', { placeholder: 'الكلمات المتشابهة مع العربية…', rows: 3, modelAnswer: 'el móvil / موبايل' }), manual('different-arabic', 'PALABRAS DIFERENTES', { placeholder: 'الكلمات المختلفة عن العربية…', rows: 3, modelAnswer: 'llamarse, tener … años, trabajar de' }), manual('similar-other', 'PARECIDAS A OTRA LENGUA', { placeholder: 'الكلمات التي تشبه لغة أخرى تعرفها…', rows: 3, modelAnswer: 'la profesión / profession, la nacionalidad / nationality, electrónico / electronic' })],
   },
 };

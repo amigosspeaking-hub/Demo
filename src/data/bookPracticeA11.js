@@ -30,7 +30,7 @@ const unitOneExercises = [
   {
     number: 5, page: 142, topic: 'تطبيق', title: 'أشخاص ومهنهم',
     instruction: 'Piensa en cinco personas que conoces y escribe su profesión y su lugar de trabajo.',
-    note: 'سؤال شخصي مفتوح؛ دي أمثلة تقدر تغيّرها حسب الأشخاص اللي تعرفهم.',
+    note: 'السؤال مفتوح: اكتب خمس جمل عن أشخاص تعرفهم، وبعدها قارنها بالنموذج؛ غيّر الأسماء والبيانات كما يناسبك.',
     content: ['مثال الكتاب: Mi amigo Serge es dependiente y trabaja en una tienda de ropa.', 'اكتب خمس جمل عن أشخاص تعرفهم.'],
     answer: ['a. Mi hermana es profesora y trabaja en una escuela.', 'b. Mi tío es médico y trabaja en un hospital.', 'c. Mi amiga es camarera y trabaja en un restaurante.', 'd. Mi vecino es científico y trabaja en un laboratorio.', 'e. Mi prima es recepcionista y trabaja en un hotel.'],
   },
@@ -49,7 +49,7 @@ const unitOneExercises = [
   {
     number: 8, page: 142, topic: 'تطبيق', title: 'جاوب عن أسئلة التمرين 7',
     instruction: 'Ahora, responde en tu cuaderno a las preguntas de la actividad 7.',
-    note: 'إجابات شخصية مفتوحة. استخدمنا بيانات Federica كمثال، وتقدر تكتب بياناتك بدلها.',
+    note: 'جاوب عن بياناتك أنت؛ بيانات Federica مجرد نموذج لتركيب الجملة، وليست إجابة صح أو غلط.',
     content: ['¿Cómo te llamas? · ¿Cuántos años tienes? · ¿En qué trabajas?', '¿Eres española? · ¿Tienes correo electrónico? · ¿Tienes móvil? · ¿Dónde trabajas?'],
     answer: ['Me llamo Federica. · Tengo 25 años. · Soy profesora de italiano.', 'No, soy italiana. · Sí, mi correo es federica25@aula.it. · Sí, mi número es el 657890345.', 'Trabajo en una escuela de idiomas.'],
   },
@@ -153,7 +153,7 @@ const unitOneExercises = [
   {
     number: 25, page: 147, topic: 'تطبيق', title: 'قدّم ثلاثة أشخاص مهمين بالنسبة لك',
     instruction: 'Piensa en tres personas importantes para ti y escribe un breve texto de presentación. Incluye nombre, edad, nacionalidad y profesión.',
-    note: 'تدريب شخصي؛ استخدم القالب أو بدّل البيانات لتناسب الأشخاص اللي اخترتهم.',
+    note: 'تدريب شخصي: اكتب عن ثلاثة أشخاص مهمين لك، وغيّر الأسماء والبيانات حسبهم؛ لا توجد إجابة واحدة صحيحة.',
     content: ['ابدأ مثل مثال الكتاب: Mi mejor amiga se llama…'],
     answer: ['مثال قابل للتعديل: Mi mejor amiga se llama Sara. Tiene 25 años, es egipcia y es profesora.', 'Mi hermano se llama Omar. Tiene 30 años, es egipcio y es médico.', 'Mi profesora de español se llama Ana. Tiene 40 años, es española y es profesora.'],
   },
@@ -166,14 +166,14 @@ const unitOneExercises = [
   {
     number: 27, page: 147, topic: 'تطبيق', title: 'اختار عشر كلمات وترجمها',
     instruction: 'Elige diez palabras o expresiones de la unidad importantes para ti y que quieres recordar. Luego, tradúcelas a tu lengua.',
-    note: 'إجابة مفتوحة. ده نموذج من كلمات الوحدة الأولى.',
+    note: 'إجابة مفتوحة: اختار عشر كلمات من الوحدة وترجمها؛ النموذج مثال فقط، وقد تختلف الترجمة حسب السياق.',
     content: ['اكتب عشر كلمات أو تعبيرات إسبانية، ثم معناها بلغتك.'],
     answer: ['¿Cómo te llamas? — اسمك إيه؟ · soy de — أنا من · la profesión — المهنة.', 'la nacionalidad — الجنسية · tener … años — عمره … سنة · trabajar de — يعمل بوظيفة.', 'trabajar en — يعمل في · el correo electrónico — البريد الإلكتروني · el móvil — الموبايل.', '¿De dónde eres? — إنت منين؟'],
   },
   {
     number: 28, page: 147, topic: 'تطبيق', title: 'صنّف الكلمات حسب التشابه',
     instruction: 'Clasifica las palabras de la actividad 27 en una tabla: las que se parecen a tu lengua, las que no se parecen y las que se parecen a otra lengua que conoces.',
-    note: 'النتيجة بتختلف حسب الكلمات واللغات اللي تعرفها. ده تصنيف نموذجي من مفردات التمرين 27.',
+    note: 'صنّف الكلمات التي كتبتها في التمرين 27؛ الإجابة شخصية وتتغير حسب الكلمات واللغات التي تعرفها، فلا يوجد تصنيف وحيد.',
     content: ['مشابهة للعربية · غير مشابهة للعربية · مشابهة للإنجليزية أو لغة أخرى'],
     answer: ['متشابهة في الاستعمال الدارج: el móvil / موبايل.', 'مختلفة عن العربية في الصياغة: llamarse، tener … años، trabajar de.', 'قريبة من الإنجليزية: la profesión / profession، la nacionalidad / nationality، electrónico / electronic (في correo electrónico).', 'اختار الكلمات اللي كتبتها فعلًا في التمرين 27؛ التصنيف ممكن يختلف.'],
   },
