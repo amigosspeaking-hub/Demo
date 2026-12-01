@@ -166,3 +166,329 @@
 @media(max-width:600px){.book-unit-picker-hero{padding:19px 15px;border-radius:17px}.book-unit-picker-hero h2{font-size:22px}.book-unit-picker-hero>p{font-size:13px}.book-unit-picker-meta{margin-top:12px}.book-unit-picker-meta span{font-size:10px}.book-unit-grid{gap:11px}.book-unit-card{min-height:195px;gap:11px;padding:15px;border-radius:16px}.book-unit-card-copy h3{font-size:18px}.book-unit-open{min-height:43px}.book-practice-back{min-height:40px}.book-practice-toolbar-heading{gap:11px}.book-practice-filters{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin;overscroll-behavior-inline:contain}.book-practice-filters button{flex:none;min-height:36px;padding-inline:10px}.book-practice-filters button small{min-width:18px;height:18px}.book-practice-progress{gap:8px;padding:9px}.book-practice-progress>div b{font-size:11px}.book-practice-progress>div>span{font-size:9px}.book-practice-progress-meter{width:50px}.book-practice-transcript-content{padding:8px}.book-practice-transcript-labels,.book-practice-transcript-row{gap:5px}.book-practice-transcript-row>p{padding:7px 6px;font-size:11px}.book-practice-transcript-labels>span{padding:5px 6px;font-size:8px}.book-practice-transcript-foot{font-size:9px}}
 @media(max-width:380px){.book-practice-card-head{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}.book-practice-number{width:33px;height:33px}.book-practice-source{font-size:9px}.book-practice-hero-meta span{font-size:9px}.book-practice-transcript-labels>span{font-size:7.5px}}
 @media(prefers-reduced-motion:reduce){.book-unit-card,.book-practice-back,.book-practice-transcript>summary>svg{transition:none}}
+
+/* Interactive, print-inspired workbook pages */
+.book-workbook{display:grid;gap:15px;max-width:1160px;margin:0 auto 26px;color:#443638}
+.book-workbook-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:21px 24px;border:1px solid #eadbc1;border-radius:17px;background:radial-gradient(circle at 95% 5%,#fff0d3,transparent 28%),linear-gradient(120deg,#fffaf0,#f8f1e7);box-shadow:0 9px 24px #46342809}
+.book-workbook-intro h2{margin:6px 0 3px;color:#582f34;font-size:clamp(24px,3vw,34px);line-height:1.35}
+.book-workbook-intro h2>span{display:inline-block;direction:ltr;unicode-bidi:isolate}
+.book-workbook-intro h2 b{color:#a16c3d;font-size:.72em;white-space:nowrap}
+.book-workbook-intro p{margin:0;color:#78685d;font-size:13px;line-height:1.75}
+.book-workbook-progress{display:grid;min-width:112px;min-height:92px;align-content:center;justify-items:center;padding:12px;border:1px solid #ead9bd;border-radius:15px;background:#fffaf1;color:#986d3c}
+.book-workbook-progress>b{font:800 28px/1 'DM Sans',sans-serif}
+.book-workbook-progress>b span{font-size:16px;color:#a79a86}
+.book-workbook-progress>small{margin-top:6px;color:#897866;font-size:10px}
+.book-workbook-page-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.book-workbook-page-nav button{display:flex;flex:1 0 85px;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:6px 9px;border:1px solid #e9e5dc;border-radius:11px;background:#fff;color:#796e60;transition:background .15s,border-color .15s,transform .15s}
+.book-workbook-page-nav button:hover{transform:translateY(-1px);border-color:#d8c29d;background:#fffaf1}
+.book-workbook-page-nav button.active{border-color:#79454a;background:#79454a;color:#fff;box-shadow:0 4px 11px #79454a24}
+.book-workbook-page-nav button>span{display:grid;width:21px;height:21px;place-items:center;border-radius:7px;background:#f2eee7;color:#8d6c47;font:800 10px 'DM Sans',sans-serif}
+.book-workbook-page-nav button.active>span{background:#ffffff24;color:#fff}
+.book-workbook-page-nav button small{font-size:11px;font-weight:800;white-space:nowrap}
+.book-workbook-page-position{display:flex;align-items:center;gap:9px;color:#847768;font-size:11px}
+.book-workbook-page-position>span:first-child{padding:5px 9px;border:1px solid #ebe4d8;border-radius:8px;background:#fff}
+.book-workbook-page-position>span:first-child b{color:#70434a;font:800 12px 'DM Sans',sans-serif}
+.book-workbook-page-position>span:nth-child(2){white-space:nowrap}
+.book-workbook-position-progress{height:5px;flex:1;overflow:hidden;border-radius:99px;background:#ebe7dd}
+.book-workbook-position-progress i{display:block;height:100%;border-radius:inherit;background:#9d855f;transition:width .2s}
+.book-workbook-page{scroll-margin-top:18px;overflow:hidden;border:1px solid #dfd4c1;border-radius:14px;background:#fffdf8;box-shadow:0 15px 36px #45342610}
+.book-workbook-page-header{position:relative;padding:0 25px 15px;border-bottom:1px solid #e9e0cf;background:linear-gradient(180deg,#fffdf8,#fffaf0)}
+.book-page-ribbon{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:43px;margin-inline:-25px;padding:8px 25px;background:#d99118;color:#fff}
+.book-page-ribbon>span:first-child{font:300 23px/1 'DM Sans',sans-serif;letter-spacing:.01em}
+.book-page-unit{padding:5px 8px;border:1px solid #ffffff55;border-radius:7px;background:#ffffff1e;font:800 10px 'DM Sans',sans-serif;letter-spacing:.08em}
+.book-page-heading-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:15px}
+.book-page-heading-row>div{min-width:0}
+.book-page-kicker{color:#a2793b;font-size:9px;font-weight:800;letter-spacing:.09em}
+.book-page-heading-row h2{margin:3px 0;color:#5a3034;font-size:clamp(19px,2.5vw,27px);line-height:1.35}
+.book-page-heading-row p{margin:0;color:#82756a;font-size:11px;line-height:1.7}
+.book-page-number{display:grid;width:55px;height:59px;flex:none;place-items:center;border:1px solid #edc78e;border-radius:12px;background:#fff8ea;color:#a44f34;font:800 27px 'DM Sans',sans-serif;box-shadow:0 4px 12px #77502c0d}
+.book-page-original{margin-top:11px;border:1px solid #eee4d1;border-radius:9px;background:#fffdf7}
+.book-page-original>summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:7px 10px;color:#806345;font-size:11px;font-weight:800;cursor:pointer;list-style:none}
+.book-page-original>summary::-webkit-details-marker{display:none}
+.book-page-original>summary svg:last-child{margin-inline-start:auto;transition:transform .15s}
+.book-page-original[open]>summary{border-bottom:1px solid #eee4d1}
+.book-page-original[open]>summary svg:last-child{transform:rotate(180deg)}
+.book-page-original img{display:block;width:min(100%,570px);max-height:72vh;object-fit:contain;margin:12px auto;border:1px solid #eae6de;background:#fff}
+.book-workbook-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);direction:ltr;align-items:start;padding:14px 16px 0}
+.workbook-column{min-width:0;padding:0 14px;direction:rtl}
+.workbook-column-left{border-inline-end:1px solid #eee8dc}
+.workbook-column-right{border-inline-start:1px solid #eee8dc}
+.workbook-exercise{min-width:0;margin:0 0 14px;padding:13px 13px 12px;border:1px solid #eee9df;border-radius:11px;background:linear-gradient(180deg,#fffefa,#fffdf8);box-shadow:0 3px 11px #48352606;break-inside:avoid}
+.workbook-exercise.has-result{border-color:#ddd9ce}
+.workbook-exercise.has-errors{border-color:#e5c7b5;background:linear-gradient(180deg,#fffefa,#fffaf6)}
+.workbook-exercise-head{display:grid;grid-template-columns:35px minmax(0,1fr) auto;gap:9px;align-items:center;margin-bottom:8px}
+.workbook-exercise-number{display:grid;width:33px;height:33px;place-items:center;border-radius:10px;background:#e5a42c;color:#fff;font:800 13px 'DM Sans',sans-serif;box-shadow:0 2px 5px #ba7d1b22}
+.workbook-exercise-topic{display:block;margin-bottom:1px;color:#aa8246;font-size:9px;font-weight:800}
+.workbook-exercise-head h3{margin:0;color:#51383a;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.workbook-page-reference{display:inline-flex;align-items:center;justify-content:center;min-width:43px;min-height:26px;padding:4px 6px;border:1px solid #eee7db;border-radius:7px;background:#fff;color:#817563;font-size:9px;font-weight:800;text-decoration:none}
+.workbook-page-reference:hover{border-color:#d9bf91;background:#fff7e9;color:#765347}
+.workbook-instruction{margin:0;padding:8px 9px;border-inline-start:3px solid #d79b32;border-radius:0 7px 7px 0;background:#fcf6eb;color:#3f3433;font:700 11px/1.6 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left}
+.workbook-arabic-help{margin:6px 1px 8px;color:#85766a;font-size:10px;line-height:1.7}
+.book-exercise-stimulus{display:grid;gap:4px;margin:8px 0;padding:8px;border:1px solid #f0ebdf;border-radius:8px;background:#fff}
+.book-exercise-stimulus p{margin:0;padding:2px 1px;color:#514941;font-size:10px;line-height:1.65;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.book-exercise-stimulus p[lang="es"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left}
+.workbook-exercise-image{max-width:440px;margin:8px auto 10px;overflow:hidden;border:1px solid #e9e1d2;border-radius:9px;background:#fff;box-shadow:0 3px 10px #48352608}
+.workbook-exercise-image img{display:block;width:100%;height:auto;object-fit:cover}
+.workbook-document-caption{margin:8px 0 6px;color:#837260;font-size:10px;font-weight:700}
+.workbook-item-note,.workbook-review-note{display:flex;align-items:flex-start;gap:6px;margin:8px 0;padding:7px 8px;border:1px solid #eee2c7;border-radius:8px;background:#fff9ed;color:#796c55;font-size:10px;line-height:1.65}
+.workbook-item-note svg,.workbook-review-note svg{flex:none;margin-top:2px;color:#a77c3f}
+.workbook-open-fields,.workbook-matching-list,.workbook-sequence-list,.workbook-repeat-grid,.workbook-identity-questions{display:grid;gap:7px;margin-top:9px}
+.workbook-field{display:grid;gap:5px;min-width:0;padding:7px 8px;border:1px solid #eeeae2;border-radius:8px;background:#fff}
+.workbook-field.is-correct{border-color:#b9d5b5;background:#f4faf2}
+.workbook-field.is-incorrect{border-color:#e3b9aa;background:#fff5f1}
+.workbook-field.is-unanswered{border-color:#e7d2a6;background:#fffaf0}
+.workbook-field-prompt{display:grid;gap:5px;min-width:0}
+.workbook-field-label{display:block;color:#4b3b38;font-size:10px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.workbook-field-label[lang="es"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left}
+.workbook-field-prompt.is-photo{gap:6px}
+.workbook-field-image{display:block;max-width:100%;border:1px solid #eee8dc;border-radius:8px;background:#fff;object-fit:contain}
+.workbook-field-image-photo{width:100%;height:150px;object-fit:contain;background:#f8f6f1}
+.workbook-field-prompt.is-icon{grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px}
+.workbook-field-image-icon{width:60px;height:58px;justify-self:center;border:0;background:transparent}
+.workbook-field-prompt.is-illustration{grid-template-columns:70px minmax(0,1fr);align-items:center;gap:8px}
+.workbook-field-image-illustration{width:62px;height:164px;justify-self:center;border-color:#eee5d9}
+.workbook-icon-matching-grid,.workbook-image-matching-grid{display:grid;gap:8px;margin-top:9px;direction:ltr}
+.workbook-icon-matching-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.workbook-image-matching-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workbook-icon-matching-grid>.workbook-field,.workbook-image-matching-grid>.workbook-field{align-content:start;min-width:0;padding:7px;border-radius:9px;background:#fff}
+.workbook-image-matching-grid>.workbook-field{gap:6px;padding:7px}
+.workbook-image-matching-grid .workbook-field-label,.workbook-icon-matching-grid .workbook-field-label{text-align:left}
+.workbook-image-matching-grid .workbook-select,.workbook-icon-matching-grid .workbook-select{min-height:34px;direction:ltr;text-align:left;font-size:10px}
+.workbook-image-matching-grid .workbook-field-prompt.is-photo{grid-template-columns:minmax(0,1fr)}
+.workbook-text-input,.workbook-select,.workbook-textarea{display:block;width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid #e5dfd3;border-radius:7px;background:#fffefa;color:#44383a;font-size:12px;line-height:1.5;transition:border-color .15s,box-shadow .15s,background .15s}
+.workbook-text-input:focus,.workbook-select:focus,.workbook-textarea:focus{border-color:#bd914f;background:#fff;outline:none;box-shadow:0 0 0 3px #dfc59b35}
+.workbook-select{direction:rtl;cursor:pointer}
+.workbook-textarea{min-height:66px;resize:vertical;line-height:1.7}
+.workbook-field-feedback{display:block;color:#9a4c3b;font-size:10px;line-height:1.55}
+.workbook-field-feedback bdi,.workbook-inline-feedback bdi{color:#70444a;font-weight:800}
+.workbook-inline-feedback{display:block;width:100%;color:#9a4c3b;font-size:9px;line-height:1.4}
+.workbook-radio-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;direction:ltr}
+.workbook-radio-row{min-width:0;padding:6px;border:1px solid #eeeae2;border-radius:8px;background:#fff}
+.workbook-radio-row .workbook-field{padding:2px;border:0;background:transparent}
+.workbook-radio-group{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;border:0}
+.workbook-radio-option{display:flex;align-items:center;gap:5px;min-height:28px;padding:4px 7px;border:1px solid #ebe5da;border-radius:7px;background:#fff;color:#66564d;font-size:10px;cursor:pointer}
+.workbook-radio-option:has(input:checked){border-color:#c8a76c;background:#fff7e8;color:#67434a}
+.workbook-radio-option input,.workbook-check-option input{accent-color:#9b6b3c}
+.workbook-radio-option span[lang="es"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-repeat-grid{grid-template-columns:repeat(2,minmax(0,1fr));direction:ltr}
+.workbook-check-option{display:flex;align-items:center;gap:7px;min-height:35px;padding:6px 8px;border:1px solid #eee9df;border-radius:8px;background:#fff;color:#4d403b;font:600 11px 'DM Sans','IBM Plex Sans Arabic',sans-serif;direction:ltr;cursor:pointer}
+.workbook-check-option.checked{border-color:#c1d6bb;background:#f4faf1;color:#466149}
+.workbook-check-option input{width:15px;height:15px;flex:none}
+.workbook-letter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px;direction:ltr}
+.workbook-letter-column{display:grid;gap:5px;min-width:0}
+.workbook-letter-cell{display:flex;align-items:center;gap:5px;min-width:0;padding:4px;border:1px solid #f0ecdf;border-radius:7px;background:#fff}
+.workbook-letter-cell .workbook-inline-field{flex:1;min-width:0}
+.workbook-letter-cell .workbook-inline-input{width:100%;min-width:64px}
+.workbook-letter{display:grid;width:22px;height:24px;flex:none;place-items:center;border-radius:6px;background:#fcf2dc;color:#aa7136;font:800 12px 'DM Sans',sans-serif}
+.workbook-inline-field{display:inline-flex;align-items:center;gap:3px;max-width:100%;vertical-align:middle;flex-wrap:wrap}
+.workbook-inline-input{display:inline-block;width:108px;min-width:74px;min-height:30px;padding:4px 6px;direction:ltr;text-align:center;font:600 11px 'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-inline-suffix{color:#4a3e3a;font:500 11px 'DM Sans',sans-serif;white-space:nowrap}
+.workbook-sentence-lines{display:grid;gap:6px;margin-top:9px;direction:ltr}
+.workbook-sentence-row{display:grid;grid-template-columns:21px minmax(0,1fr);gap:5px;align-items:start;padding:6px 7px;border:1px solid #eee9df;border-radius:8px;background:#fff;text-align:left}
+.workbook-sentence-row.no-label>p{grid-column:1/-1}
+.workbook-sentence-label{padding-top:5px;color:#bd862a;font:800 10px 'DM Sans',sans-serif}
+.workbook-sentence-row>p{min-width:0;margin:0;color:#4c403c;font:500 11px/2 'DM Sans','IBM Plex Sans Arabic',sans-serif;overflow-wrap:anywhere}
+.workbook-sentence-row .workbook-inline-field.is-correct{border-radius:5px;background:#ecf7e9}
+.workbook-sentence-row .workbook-inline-field.is-incorrect{border-radius:5px;background:#fff0e9}
+.workbook-matching-list{gap:5px}
+.workbook-matching-list>.workbook-field{grid-template-columns:minmax(0,1fr) minmax(115px,.82fr);align-items:center;gap:8px;padding:6px 8px}
+.workbook-matching-list .workbook-field-label{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-matching-list .workbook-select{min-height:32px;font-size:10px}
+.workbook-word-cloud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;direction:ltr}
+.workbook-word-class{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;padding:6px;border:1px solid #eee8dc;border-radius:8px;background:#fff}
+.workbook-word-class>span{color:#6b5143;font:700 11px 'DM Sans',sans-serif;text-align:left;overflow-wrap:anywhere}
+.workbook-word-class .workbook-select{min-height:29px;padding:4px 5px;font-size:9px}
+.workbook-table-wrap{max-width:100%;margin-top:9px;overflow-x:auto;border:1px solid #eadfc9;border-radius:9px}
+.workbook-answer-table{width:100%;min-width:440px;border-collapse:collapse;background:#fff;direction:ltr;unicode-bidi:isolate}
+.workbook-answer-table thead th{padding:8px 6px;background:#f1d58f;color:#503a32;font:800 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:center}
+.workbook-answer-table tbody th{min-width:115px;padding:6px 8px;background:#fff8e7;color:#55463e;font:600 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left}
+.workbook-answer-table td{min-width:105px;padding:5px;border:1px solid #eee7d9;color:#564944;text-align:center;font:500 11px 'DM Sans',sans-serif}
+.workbook-answer-table td .workbook-inline-field{width:100%}
+.workbook-answer-table td .workbook-inline-input{width:100%;min-width:74px}
+.workbook-identity-layout{display:grid;gap:9px;margin-top:9px}
+.workbook-identity-card{position:relative;overflow:hidden;padding:11px;border:1px solid #d7c17e;border-radius:10px;background:linear-gradient(115deg,#fff6cf,#e7ddae 48%,#f8edc4);color:#453a29;box-shadow:inset 0 0 0 3px #fff8dc90}
+.workbook-identity-card::after{position:absolute;inset-inline-end:-24px;inset-block-end:-40px;width:116px;height:116px;border:1px solid #8d8a6940;border-radius:50%;content:''}
+.workbook-identity-card>.identity-card-mark{position:absolute;inset-inline-end:12px;inset-block-start:10px;color:#a54a3b;font:800 10px 'DM Sans',sans-serif}
+.workbook-identity-card>small{display:block;margin-bottom:8px;color:#59616a;font:800 8px 'DM Sans',sans-serif;letter-spacing:.05em}
+.identity-card-surname{display:grid;gap:2px;margin-inline-end:74px}
+.identity-card-surname span,.identity-card-grid span{color:#877b62;font:700 7px 'DM Sans',sans-serif;letter-spacing:.04em}
+.identity-card-surname b{color:#3f4543;font:800 12px 'DM Sans',sans-serif}
+.identity-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.identity-card-grid>div{display:grid;gap:2px;min-width:0}
+.identity-card-grid b{color:#393c3b;font:700 10px 'DM Sans',sans-serif;overflow-wrap:anywhere}
+.workbook-people-list{display:grid;gap:7px;margin-top:9px}
+.workbook-person-row{padding:8px;border:1px solid #eee8dc;border-radius:8px;background:#fff}
+.workbook-person-row h4{margin:0 0 6px;color:#6c493d;font:800 11px 'DM Sans',sans-serif;text-align:left}
+.workbook-person-row>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;direction:ltr}
+.workbook-person-row .workbook-field{padding:5px;border:0;border-radius:6px;background:#fcfaf5}
+.workbook-person-row .workbook-field-label{font-size:8px}
+.workbook-person-row .workbook-text-input{font-size:10px}
+.workbook-verb-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px;direction:ltr}
+.workbook-verb-pair{display:grid;gap:5px;min-width:0;padding:8px;border:1px solid #eee7d9;border-radius:9px;background:#fff}
+.workbook-verb-pair-symbol{display:flex;align-items:center;gap:8px;min-height:58px;color:#8c622f;font-size:11px}
+.workbook-verb-pair-symbol img{width:70px;height:56px;flex:none;object-fit:contain;border-radius:6px;background:#fff}
+.workbook-verb-pair-symbol b{overflow-wrap:anywhere}
+.workbook-verb-pair .workbook-field{padding:0;border:0;background:transparent}
+.workbook-verb-pair .workbook-field-label{font-size:9px}
+.workbook-verb-pair .workbook-select{min-height:30px;font-size:10px}
+.workbook-translation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px;direction:ltr}
+.workbook-translation-pair{min-width:0;padding:7px;border:1px solid #eee8dc;border-radius:8px;background:#fff}
+.workbook-translation-pair>b{color:#a27b40;font-size:10px}
+.workbook-translation-pair>div{display:grid;gap:5px;margin-top:5px}
+.workbook-translation-pair .workbook-field{padding:4px;border:0;background:#fcfaf6}
+.workbook-translation-pair .workbook-field-label{font-size:8px}
+.workbook-translation-pair .workbook-text-input{min-height:29px;font-size:10px}
+.workbook-listening-tools{display:grid;gap:6px;margin-top:9px}
+.workbook-audio-player{display:grid;gap:7px;padding:8px 9px;border:1px solid #e7e8dc;border-radius:9px;background:#f8f9f2}
+.workbook-audio-player>div{display:flex;align-items:center;gap:6px;color:#596b52;font-size:10px;font-weight:800}
+.workbook-audio-player>div b{margin-inline-start:auto;padding:3px 6px;border-radius:6px;background:#e9edde;color:#627148;font:800 9px 'DM Sans',sans-serif}
+.workbook-audio-player audio{display:block;width:100%;height:36px;direction:ltr;accent-color:#718767}
+.workbook-transcript{overflow:hidden;border:1px solid #e9e5d8;border-radius:9px;background:#fff}
+.workbook-transcript>summary{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:36px;padding:7px 9px;color:#6c5843;font-size:10px;font-weight:800;cursor:pointer;list-style:none}
+.workbook-transcript>summary::-webkit-details-marker{display:none}
+.workbook-transcript>summary>span{display:flex;align-items:center;gap:6px}
+.workbook-transcript>summary>svg{flex:none;transition:transform .15s}
+.workbook-transcript[open]>summary{border-bottom:1px solid #eee9df;background:#fcfaf5}
+.workbook-transcript[open]>summary>svg{transform:rotate(180deg)}
+.workbook-transcript-labels,.workbook-transcript-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;direction:ltr}
+.workbook-transcript-labels{padding:6px 7px 3px}
+.workbook-transcript-labels>span{padding:4px 5px;border-radius:5px;background:#f4f0e6;color:#92724c;font-size:8px;font-weight:800}
+.workbook-transcript-labels>span:first-child{text-align:left}
+.workbook-transcript-labels>span:last-child{text-align:right}
+.workbook-transcript-rows{display:grid;gap:3px;padding:3px 7px 7px}
+.workbook-transcript-row>p{min-width:0;margin:0;padding:5px 6px;border:1px solid #f0ede5;border-radius:6px;background:#fff;color:#554944;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.workbook-transcript-row>p[lang="es"]{font-family:'DM Sans',sans-serif;text-align:left}
+.workbook-transcript-row>p[lang="ar"]{background:#fcfaf6;text-align:right}
+.workbook-result-summary{display:flex;align-items:flex-start;gap:11px;margin:0 16px 12px;padding:13px;border:1px solid #cbdcc4;border-radius:11px;background:linear-gradient(120deg,#f3f8ef,#fff)}
+.workbook-result-summary.has-errors{border-color:#e5cfb6;background:linear-gradient(120deg,#fff8ef,#fff)}
+.workbook-result-icon{display:grid;width:33px;height:33px;flex:none;place-items:center;border-radius:10px;background:#e3efde;color:#50724f}
+.workbook-result-summary.has-errors .workbook-result-icon{background:#f8ead8;color:#a35d3b}
+.workbook-result-copy{min-width:0}
+.workbook-result-copy h3{margin:0 0 4px;color:#4f624b;font-size:13px}
+.workbook-result-summary.has-errors .workbook-result-copy h3{color:#704b3c}
+.workbook-result-copy p{margin:0;color:#736c5e;font-size:11px;line-height:1.7}
+.result-correct{color:#4e8052}
+.result-incorrect{color:#a24d3e}
+.workbook-result-copy>small{display:block;margin-top:4px;color:#8c7a65;font-size:10px;line-height:1.65}
+.workbook-exercise-result{display:flex;align-items:center;gap:6px;margin:7px 0 0;padding:6px 8px;border-radius:7px;font-size:10px;font-weight:800}
+.workbook-exercise-result.all-correct{background:#eef6eb;color:#4e784d}
+.workbook-exercise-result.needs-review{background:#fff1e8;color:#9a503e}
+.workbook-exercise-result.self-review{background:#f5f0e4;color:#856e47}
+.workbook-individual-solution{margin-top:8px}
+.workbook-individual-solution>button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:36px;padding:6px 9px;border:1px solid #e4dac6;border-radius:8px;background:#fff9ef;color:#724649;font-size:10px;font-weight:800;cursor:pointer}
+.workbook-individual-solution>button:hover{border-color:#c5a776;background:#fff3df}
+.workbook-individual-solution>button>span{display:grid;min-width:22px;height:21px;place-items:center;margin-inline-start:auto;padding:0 5px;border-radius:6px;background:#f0e6d4;color:#8d673d;font:800 9px 'DM Sans',sans-serif}
+.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:5px 7px;border:1px solid #dce8d6;border-radius:6px;background:#f4faf1;color:#56714f;font-size:9px;line-height:1.55;direction:rtl;overflow-wrap:anywhere}
+.workbook-model-feedback>b{flex:none;color:#496c48;white-space:nowrap}
+.workbook-model-feedback bdi{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.workbook-inline-feedback.workbook-model-feedback{flex:0 0 100%;margin-top:2px}
+.workbook-reviewed-button{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:6px 8px;border:1px solid #d7e4d1;border-radius:7px;background:#edf6e9;color:#53704c;font-size:9px;font-weight:800}
+.workbook-page-actions{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 16px;padding:10px 11px;border:1px solid #e5dac3;border-radius:11px;background:#fffdf8;box-shadow:0 6px 18px #46362816}
+.workbook-page-button-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.workbook-show-page-answers{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:42px;padding:8px 11px;border:1px solid #d9c9ae;border-radius:9px;background:#fff8ec;color:#714b43;font-size:11px;font-weight:800;text-align:center;white-space:normal;transition:background .15s,transform .15s}
+.workbook-show-page-answers:hover{transform:translateY(-1px);border-color:#c5a776;background:#fff1d9}
+.workbook-show-page-answers[aria-pressed="true"]{border-color:#b7c9ae;background:#f0f7ec;color:#4c7048}
+.workbook-page-action-note{display:flex;align-items:flex-start;gap:6px;color:#817561;font-size:9px;line-height:1.55}
+.workbook-page-action-note svg{flex:none;margin-top:1px;color:#9a7950}
+.workbook-check-page{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 13px;border:1px solid #74444a;border-radius:9px;background:#74444a;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,transform .15s}
+.workbook-check-page:hover{transform:translateY(-1px);background:#56343a}
+.workbook-bottom-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.workbook-bottom-navigation>span{color:#857867;font-size:10px;font-weight:700;white-space:nowrap}
+.workbook-bottom-navigation>button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:7px 11px;border:1px solid #e6e0d6;border-radius:9px;background:#fff;color:#70504b;font-size:10px;font-weight:800}
+.workbook-bottom-navigation>button:hover:not(:disabled){border-color:#d4bea0;background:#fff9ef}
+.workbook-bottom-navigation>button:disabled{opacity:.45;cursor:not-allowed}
+.book-workbook :focus-visible{outline:3px solid #c39249;outline-offset:3px}
+.book-workbook [hidden]{display:none!important}
+@media(max-width:950px){.book-workbook-columns{grid-template-columns:minmax(0,1fr)}.workbook-column{padding:0 5px}.workbook-column-left{border-inline-end:0}.workbook-column-right{border-inline-start:0}.workbook-exercise{margin-bottom:10px}.workbook-page-reference{font-size:10px}}
+@media(max-width:760px){.book-workbook{gap:11px;margin-bottom:18px}.book-workbook-intro{padding:16px;border-radius:14px}.book-workbook-intro p{font-size:11px}.book-workbook-progress{min-width:77px;min-height:76px;padding:9px}.book-workbook-progress>b{font-size:23px}.book-workbook-page-nav{gap:6px}.book-workbook-page-nav button{flex:0 0 78px;min-height:42px;padding:5px}.book-workbook-page-position{gap:6px;font-size:9px}.book-workbook-page-header{padding:0 15px 11px}.book-page-ribbon{min-height:38px;margin-inline:-15px;padding-inline:15px}.book-page-ribbon>span:first-child{font-size:20px}.book-page-heading-row{padding-top:11px}.book-page-number{width:46px;height:49px;font-size:22px}.book-workbook-columns{padding:10px 8px 0}.workbook-column{padding:0}.workbook-exercise{padding:10px;border-radius:9px}.workbook-exercise-head{grid-template-columns:31px minmax(0,1fr) auto;gap:7px}.workbook-exercise-number{width:29px;height:29px}.workbook-exercise-head h3{font-size:13px}.workbook-instruction{font-size:10px}.workbook-arabic-help{font-size:9px}.book-exercise-stimulus p{font-size:9px}.workbook-page-actions{grid-template-columns:minmax(0,1fr);gap:7px;margin:0 8px;padding:8px}.workbook-page-button-group{grid-template-columns:repeat(2,minmax(0,1fr))}.workbook-page-action-note{max-width:none;font-size:8px}.workbook-check-page{min-height:40px;padding:7px 9px;font-size:10px}.workbook-result-summary{margin-inline:8px;padding:10px}.workbook-result-copy p{font-size:10px}.workbook-bottom-navigation>button{min-height:37px;padding:6px 8px;font-size:9px}.workbook-bottom-navigation>span{font-size:9px}}
+@media(max-width:520px){.book-workbook-intro{align-items:flex-start;gap:8px;padding:13px}.book-workbook-intro h2{font-size:22px}.book-workbook-intro h2 b{display:block;margin-top:2px;font-size:14px}.book-workbook-intro p{font-size:10px}.book-workbook-progress{min-width:66px;min-height:66px}.book-workbook-progress>b{font-size:20px}.book-workbook-progress>small{font-size:8px}.book-page-heading-row h2{font-size:19px}.book-page-heading-row p{font-size:9px}.workbook-page-position-progress{min-width:25px}.workbook-page-position{flex-wrap:wrap}.workbook-page-position-progress{flex-basis:100%}.workbook-radio-list{grid-template-columns:repeat(2,minmax(0,1fr))}.workbook-matching-list>.workbook-field{grid-template-columns:minmax(0,1fr)}.workbook-word-cloud,.workbook-verb-pairs,.workbook-translation-grid{grid-template-columns:minmax(0,1fr)}.workbook-icon-matching-grid{grid-template-columns:minmax(0,1fr)}.workbook-image-matching-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workbook-image-matching-grid .workbook-field-image-photo{height:118px}.workbook-field-prompt.is-icon{grid-template-columns:56px minmax(0,1fr)}.workbook-field-image-icon{width:52px;height:50px}.workbook-letter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workbook-sentence-row{grid-template-columns:18px minmax(0,1fr);gap:3px;padding:5px}.workbook-sentence-row>p{font-size:10px;line-height:2.15}.workbook-inline-input{width:88px;min-width:64px;min-height:29px;font-size:10px}.workbook-page-actions{grid-template-columns:minmax(0,1fr)}.workbook-page-action-note{max-width:none}}
+@media(max-width:360px){.book-workbook-intro h2{font-size:20px}.workbook-radio-list{grid-template-columns:minmax(0,1fr)}.workbook-page-actions{grid-template-columns:minmax(0,1fr)}.workbook-page-action-note{max-width:none}.workbook-check-page{width:100%}.workbook-bottom-navigation>button{gap:3px;padding-inline:5px;font-size:8px}.workbook-bottom-navigation>span{font-size:8px}.workbook-letter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.book-workbook-page-nav button,.workbook-check-page,.workbook-page-position-progress i,.workbook-transcript>summary>svg{transition:none}}
+@media print{.book-workbook-intro,.book-workbook-page-nav,.book-workbook-page-position,.book-practice-back,.book-page-original,.workbook-page-actions,.workbook-bottom-navigation,.workbook-individual-solution{display:none!important}.book-workbook-page{border:0;box-shadow:none}.book-workbook-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.workbook-column-left{border-inline-end:1px solid #ddd}.workbook-exercise{break-inside:avoid}}
+
+/* Spanish stays LTR/left-aligned inside the Arabic RTL workbook. */
+.book-workbook [lang="es"]:not(.workbook-letter){direction:ltr;text-align:left;unicode-bidi:isolate}
+.book-workbook .workbook-letter-cell{direction:ltr}
+.book-workbook .workbook-inline-input{text-align:left}
+.book-workbook .workbook-select{direction:ltr;text-align:left;max-width:100%}
+.book-workbook .workbook-select option[dir="rtl"]{direction:rtl;text-align:right}
+.book-workbook .workbook-select option[dir="ltr"]{direction:ltr;text-align:left}
+.book-workbook .workbook-matching-list>.workbook-field{direction:ltr}
+.book-workbook .workbook-matching-list>.workbook-field .workbook-select{direction:ltr;text-align:left}
+.book-workbook .workbook-field,.book-workbook .workbook-radio-row,.book-workbook .workbook-letter-cell{min-width:0}
+.workbook-page-actions{position:static;bottom:auto;z-index:auto;backdrop-filter:none}
+.workbook-check-page,.workbook-show-page-answers{white-space:normal;overflow-wrap:anywhere}
+.workbook-radio-option.model-answer,.workbook-radio-option.model-answer:has(input:checked){border-color:#9fc398;background:#eaf5e7;color:#3f7043;box-shadow:inset 0 0 0 1px #c5dfc1}
+.workbook-radio-option.model-answer input{accent-color:#518a4f}
+.workbook-field.is-incorrect .workbook-radio-option:has(input:checked):not(.model-answer){border-color:#d99483;background:#fff0eb;color:#9b473a;box-shadow:inset 0 0 0 1px #f0cfc5}
+@media(max-width:760px){
+  .book-workbook-intro>div:first-child{min-width:0}
+  .book-workbook-progress{flex:0 0 auto}
+  .workbook-page-actions{position:static;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 8px;padding:8px}
+  .workbook-page-button-group{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .workbook-page-action-note{max-width:none;font-size:9px}
+  .workbook-check-page,.workbook-show-page-answers{min-width:0;min-height:42px;padding:7px 6px;font-size:10px;line-height:1.4}
+  .workbook-bottom-navigation{gap:5px}
+  .workbook-bottom-navigation>button{min-width:0;flex:1}
+}
+@media(max-width:360px){
+  .workbook-page-button-group{grid-template-columns:minmax(0,1fr)}
+  .workbook-check-page,.workbook-show-page-answers{width:100%}
+}
+
+/* One exercise at a time: the question chooser and focused answer page. */
+.book-exercise-picker{display:grid;gap:14px;padding:clamp(12px,2vw,20px);border:1px solid #e9e2d4;border-radius:16px;background:#fffdf9;box-shadow:0 8px 24px #382e2908}
+.book-exercise-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 2px 12px;border-bottom:1px solid #eee9df}
+.book-exercise-picker-heading>div:first-child{min-width:0}
+.book-exercise-picker-heading h3{margin:3px 0;color:#503737;font-size:clamp(17px,2.2vw,22px)}
+.book-exercise-picker-heading p{margin:0;color:#817363;font-size:12px;line-height:1.7}
+.book-exercise-picker-progress{display:grid;min-width:92px;min-height:68px;place-content:center;justify-items:center;gap:2px;padding:8px;border:1px solid #e9dfcc;border-radius:12px;background:#fff9ef;color:#71523f}
+.book-exercise-picker-progress>bdi{font:800 19px 'DM Sans',sans-serif}
+.book-exercise-picker-progress>small{font-size:9px}
+.book-exercise-page-groups{display:grid;gap:12px}
+.book-exercise-page-group{padding:11px;border:1px solid #eeeae2;border-radius:12px;background:#fff}
+.book-exercise-page-group>h4{display:flex;align-items:center;gap:7px;margin:0 0 9px;color:#59413d;font-size:11px}
+.book-exercise-page-group>h4>span{color:#987b52;font-size:10px}
+.book-exercise-page-group>h4>bdi{display:grid;min-width:34px;min-height:25px;place-items:center;border:1px solid #eee2cc;border-radius:7px;background:#fff8ea;color:#8a5e3e;font:800 11px 'DM Sans',sans-serif}
+.book-exercise-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.book-exercise-choice{display:grid;grid-template-columns:38px minmax(0,1fr) 22px;gap:9px;align-items:center;min-width:0;min-height:58px;padding:8px 10px;border:1px solid #ece8df;border-radius:10px;background:#fff;color:#51403c;text-align:right;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.book-exercise-choice:hover{transform:translateY(-1px);border-color:#d9c4a0;background:#fffaf1}
+.book-exercise-choice-number{display:grid;width:34px;height:34px;place-items:center;border-radius:9px;background:#f7eddb;color:#946744;font:800 12px 'DM Sans',sans-serif;direction:ltr}
+.book-exercise-choice-copy{display:grid;gap:3px;min-width:0}
+.book-exercise-choice-copy>b{overflow-wrap:anywhere;color:#503a39;font-size:11px;line-height:1.5}
+.book-exercise-choice-copy>small{color:#9a8463;font-size:9px}
+.book-exercise-choice-status{display:grid;place-items:center;color:#ad8a55}
+.book-exercise-choice.is-done{border-color:#d6e4d1;background:#f8fbf6}
+.book-exercise-choice.is-done .book-exercise-choice-number{background:#e4efdf;color:#52764e}
+.book-exercise-choice.is-done .book-exercise-choice-status{color:#5f8a5a}
+.workbook-question-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid #e9e3d7;border-radius:10px;background:#fffdf8;color:#756759;font-size:10px;font-weight:700}
+.workbook-question-toolbar>button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid #e4d8c5;border-radius:8px;background:#fff;color:#714a45;font-size:10px;font-weight:800;cursor:pointer}
+.workbook-question-toolbar>button:hover{border-color:#c9ae83;background:#fff8ec}
+.book-workbook-page.single-exercise{max-width:1060px;width:100%;margin-inline:auto}
+.book-workbook-columns.single-column{grid-template-columns:minmax(0,1fr);padding:clamp(10px,2vw,18px)}
+.workbook-column-single{width:100%;max-width:100%;margin:0 auto;padding:0;border:0}
+.workbook-column-single>.workbook-exercise{margin-bottom:10px;padding:clamp(14px,2.3vw,24px);border-radius:14px}
+.workbook-column-single .workbook-exercise-head{grid-template-columns:42px minmax(0,1fr) auto;gap:12px;margin-bottom:13px}
+.workbook-column-single .workbook-exercise-number{width:40px;height:40px;font-size:15px}
+.workbook-column-single .workbook-exercise-head h3{font-size:clamp(16px,2vw,21px)}
+.workbook-column-single .workbook-instruction{padding:11px 13px;font-size:clamp(12px,1.5vw,15px);line-height:1.8}
+.workbook-column-single .workbook-arabic-help{margin:10px 1px 12px;font-size:clamp(12px,1.4vw,14px);line-height:1.9}
+.workbook-column-single .book-exercise-stimulus{gap:6px;margin:12px 0;padding:12px}
+.workbook-column-single .book-exercise-stimulus p{font-size:clamp(12px,1.3vw,14px);line-height:1.8;overflow-wrap:normal;word-break:normal}
+.workbook-column-single .workbook-field-label{font-size:12px;line-height:1.8;overflow-wrap:normal;word-break:normal}
+.workbook-column-single .workbook-text-input,.workbook-column-single .workbook-select,.workbook-column-single .workbook-textarea{min-height:42px;font-size:14px}
+.workbook-page-actions.single-exercise-actions{grid-template-columns:minmax(0,1fr) auto;margin:12px 0 0;padding:12px}
+.workbook-page-actions.single-exercise-actions .workbook-page-action-note{font-size:10px}
+.workbook-answer-reveal{display:flex;align-items:center;min-width:0;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #cfe0c8;border-radius:8px;background:#f2f8ef;color:#416642;font-size:13px;font-weight:800;line-height:1.7;overflow-wrap:anywhere;unicode-bidi:isolate}
+.workbook-answer-reveal[dir="ltr"]{justify-content:flex-start;text-align:left;font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-answer-reveal[dir="rtl"]{justify-content:flex-start;text-align:right}
+.workbook-answer-reveal.is-inline{display:inline-flex;min-height:31px;margin:1px 3px;padding:3px 8px;vertical-align:middle;font-size:11px;line-height:1.5}
+.workbook-field-feedback.workbook-model-feedback,.workbook-inline-feedback.workbook-model-feedback{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;border:1px solid #dce8d6;border-radius:7px;background:#f4faf1;color:#56714f;font-size:10px;line-height:1.65;direction:rtl;text-align:right;unicode-bidi:isolate}
+.workbook-model-feedback>bdi:first-child{flex:none;color:#496c48;font-weight:800}
+.workbook-bilingual-copy{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere;unicode-bidi:isolate}
+.workbook-bilingual-copy bdi[dir="ltr"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif}
+.workbook-arabic-help bdi,.workbook-item-note bdi,.workbook-review-note bdi{unicode-bidi:isolate}
+.workbook-arabic-help bdi[lang="es"],.workbook-item-note bdi[lang="es"],.workbook-review-note bdi[lang="es"]{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif;white-space:nowrap}
+.workbook-item-note>span,.workbook-review-note>span{min-width:0}
+.workbook-result-summary.self-review-only{border-color:#e9dfcc;background:linear-gradient(120deg,#fffaf0,#fff)}
+@media(max-width:700px){.book-exercise-picker{gap:10px;padding:10px;border-radius:12px}.book-exercise-picker-heading{align-items:flex-start}.book-exercise-picker-heading h3{font-size:17px}.book-exercise-picker-heading p{font-size:10px}.book-exercise-picker-progress{min-width:72px;min-height:58px}.book-exercise-picker-progress>bdi{font-size:15px}.book-exercise-page-group{padding:8px}.book-exercise-choice-grid{grid-template-columns:minmax(0,1fr)}.book-exercise-choice{min-height:54px}.workbook-question-toolbar{font-size:9px}.book-workbook-page.single-exercise{border-radius:12px}.book-workbook-columns.single-column{padding:8px}.workbook-column-single>.workbook-exercise{padding:11px}.workbook-column-single .workbook-exercise-head{grid-template-columns:32px minmax(0,1fr) auto;gap:8px}.workbook-column-single .workbook-exercise-number{width:30px;height:30px;font-size:12px}.workbook-page-actions.single-exercise-actions{grid-template-columns:minmax(0,1fr);margin:8px 0 0;padding:9px}.workbook-answer-reveal{min-height:35px;padding:7px 9px;font-size:12px}.workbook-answer-reveal.is-inline{min-height:29px;font-size:10px}.workbook-model-feedback{font-size:9px}}

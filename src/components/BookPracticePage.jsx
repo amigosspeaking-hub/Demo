@@ -1,124 +1,469 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Captions, Check, ChevronDown, CircleHelp, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, Search, Volume2, X } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, BookOpen, Captions, Check, CheckCircle2, ChevronDown,
+  CircleHelp, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, RotateCcw, Volume2,
+} from 'lucide-react';
 import { bookPracticeA11 } from '../data/bookPracticeA11.js';
 import { bookPracticeAudioTranscripts } from '../data/bookPracticeAudioTranscripts.js';
+import {
+  bookPracticeInteractions, bookPracticePages, scoreWorkbookPage, workbookAnswerKey,
+} from '../data/bookPracticeInteractions.js';
 import { siteAsset, siteImage } from '../data/siteAssets.js';
 import './book-practice.css';
 
-const topics = ['الكل', ...new Set(bookPracticeA11.map(item => item.topic))];
 const workbookUnits = [
   { number: 0, title: 'En el aula', summary: 'عبارات الفصل والتحيات', status: 'قريبًا' },
-  { number: 1, title: 'Nosotros y nosotras', summary: 'التعارف، الجنسيات، المهن والأرقام', status: 'متاحة', available: true },
-  { number: 2, title: 'Quiero aprender español', summary: 'اللغات وطرق تعلّم الإسبانية', status: 'قريبًا' },
-  { number: 3, title: '¿Dónde está Santiago?', summary: 'الأماكن والبلدان والطقس', status: 'قريبًا' },
+  { number: 1, title: 'Nosotros y nosotras', summary: 'التعارف، الجنسيات، المهن والأرقام', status: 'متاحة', available: true, pages: '141–147' },
+  { number: 2, title: 'Quiero aprender español', summary: 'اللغات وطرق تعلّم الإسبانية', status: 'متاحة', available: true, pages: '148–154' },
+  { number: 3, title: '¿Dónde está Santiago?', summary: 'الأماكن والبلدان والطقس', status: 'متاحة', available: true, pages: '155–161' },
 ];
 
-function isSpanishLine(text) {
+const arabicActivityHelp = {
+  1: 'اكتب كلمة إسبانية تبدأ بالحرف نفسه؛ أي كلمة صحيحة تُقبل، مش لازم تحفظ أمثلة الحل.',
+  2: 'اختار هل التعبير تحية SALUDAR أو وداع DESPEDIRSE.',
+  3: 'اختار مكان عمل مناسبًا لكل مهنة. أكثر من اختيار ممكن لبعض المهن.',
+  4: 'اختار Él أو Ella. الاسم والعمر وحدهما لا يكفيان لتحديد جنس المتكلم.',
+  5: 'اكتب خمس جمل عن أشخاص تعرفهم، مع المهنة ومكان العمل.',
+  6: 'كمّل حوار الفندق باسم وجنسية ومهنة؛ استخدم بياناتك أو بيانات خيالية.',
+  7: 'وصّل كل سؤال برقم الإجابة المناسبة من القائمة.',
+  8: 'جاوب عن الأسئلة السبعة ببياناتك أنت.',
+  9: 'اكتب الكلمات الناقصة لتكوين سؤال مناسب للإجابة المعطاة.',
+  10: 'اسمع التسجيل واكتب المقطع الناقص، أو اكتب الكلمة كاملة.',
+  11: 'اسمع الكلمات وكرّرها، ويمكنك تسجيل صوتك بهاتفك إن أحببت؛ صفحة الويب لا تسجّل صوتك.',
+  12: 'حل العملية الحسابية واكتب الناتج؛ اقبل الرقم أو اسمه بالإسباني.',
+  13: 'أكمل كل متتالية بثلاثة أعداد إضافية بالترتيب.',
+  14: 'اسمع التسجيل واختار الرقم الذي تسمعه من كل زوج.',
+  15: 'وصّل كل صورة بالمهنة المناسبة.',
+  16: 'صنّف كل كلمة حسب كونها مهنة أو جنسية، وصيغتها للمذكر أو المؤنث.',
+  17: 'أكمل تصريف الأفعال ser وtener وllamarse في الخانات الفارغة.',
+  18: 'اختار صيغة الفعل المناسبة لإكمال الجمل.',
+  19: 'اقرأ بطاقة الهوية واستنتج الاسم والجنسية وتاريخ الميلاد والجنس.',
+  20: 'أجب عن أسئلة بطاقة الهوية. العمر يعتمد على السنة التي تحسب منها.',
+  21: 'حوّل إجابات Oliver إلى أسئلة: مرة بصيغة tú ومرة بصيغة usted.',
+  22: 'اختار العبارة التي تكمل كل جملة. انتبه إلى حرف الجر وأداة التنكير.',
+  23: 'اكتب كلمتين على الأقل ترتبطان بكل كلمة.',
+  24: 'ابحث عن أصحاب الأسماء واكتب مهنتهم وجنسيتهم.',
+  25: 'قدّم ثلاثة أشخاص مهمين لك بالاسم والعمر والجنسية والمهنة.',
+  26: 'اختار فعلين يرتبطان بكل أيقونة.',
+  27: 'اختار عشر كلمات أو تعبيرات من الوحدة وترجمها إلى لغتك.',
+  28: 'صنّف كلماتك حسب تشابهها مع العربية أو اختلافها أو شبهها بلغة أخرى تعرفها.',
+};
+
+function isSpanishText(text) {
   return /^[\p{Script=Latin}\d¿¡]/u.test(String(text).trim());
 }
 
-function BookPracticePage() {
-  const [filter, setFilter] = useState('الكل');
-  const [query, setQuery] = useState('');
-  const [selectedUnit, setSelectedUnit] = useState(null);
-  const [revealed, setRevealed] = useState(() => new Set());
-  const exercises = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    return bookPracticeA11.filter(item => {
-      const matchesTopic = filter === 'الكل' || item.topic === filter;
-      const searchableText = [item.title, item.topic, item.instruction, ...item.content].join(' ').toLocaleLowerCase();
-      return matchesTopic && (!term || searchableText.includes(term));
-    });
-  }, [filter, query]);
-  const visibleRevealedCount = exercises.filter(item => revealed.has(item.number)).length;
+function filled(value) {
+  return Array.isArray(value) ? value.length > 0 : typeof value === 'boolean' ? value : String(value ?? '').trim().length > 0;
+}
 
-  function toggleAnswer(number) {
-    setRevealed(current => {
-      const next = new Set(current);
-      if (next.has(number)) next.delete(number);
-      else next.add(number);
-      return next;
-    });
+function allFields(config) {
+  return (config?.fields || []).flatMap(field => field.type === 'pair' ? field.parts : [field]);
+}
+
+function safeId(value) {
+  return String(value).replace(/[^\p{L}\p{N}_-]/gu, '-');
+}
+
+function expectedLabel(field) {
+  if (field.expectedLabel) return field.expectedLabel;
+  if (field.validator === 'starts-with') return `كلمة تبدأ بحرف ${field.expected}`;
+  if (field.validator === 'age-from-date') return `50 سنة في سنة الكتاب 2014، أو العمر الحالي حسب سنة الحساب`;
+  const accepted = field.accepted || [];
+  const labels = accepted.map(value => field.options?.find(option => option.value === value)?.label || value);
+  return labels.join(' / ');
+}
+
+function modelAnswerFor(field) {
+  if (field.modelAnswer) return String(field.modelAnswer);
+  return (field.accepted || []).map(value => {
+    const option = field.options?.find(candidate => candidate.value === value);
+    if (!option) return value;
+    const label = option.label;
+    if (!isSpanishText(label)) return label;
+    const parts = label.split(' · ');
+    return /^\d+$/u.test(parts[0]) ? parts.slice(1).join(' · ') : parts[0];
+  }).join(' / ');
+}
+
+function ArabicCopy({ text }) {
+  const value = String(text ?? '');
+  const parts = [];
+  const latinTokens = /[\p{Script=Latin}\d]+(?:[./-][\p{Script=Latin}\d]+)*/gu;
+  let cursor = 0;
+  for (const match of value.matchAll(latinTokens)) {
+    const index = match.index ?? 0;
+    if (index > cursor) parts.push(value.slice(cursor, index));
+    parts.push(<bdi key={`${index}-${match[0]}`} lang="es" dir="ltr">{match[0]}</bdi>);
+    cursor = index + match[0].length;
+  }
+  if (cursor < value.length) parts.push(value.slice(cursor));
+  return <>{parts}</>;
+}
+
+function BilingualCopy({ text }) {
+  const value = String(text ?? '');
+  const parts = [];
+  const scriptRuns = /[\p{Script=Arabic}\p{M}٠-٩]+|[\p{Script=Latin}\p{M}0-9]+/gu;
+  let cursor = 0;
+  for (const match of value.matchAll(scriptRuns)) {
+    const index = match.index ?? 0;
+    if (index > cursor) parts.push(value.slice(cursor, index));
+    const arabic = /\p{Script=Arabic}/u.test(match[0]);
+    parts.push(<bdi key={`${index}-${match[0]}`} lang={arabic ? 'ar' : 'es'} dir={arabic ? 'rtl' : 'ltr'}>{match[0]}</bdi>);
+    cursor = index + match[0].length;
+  }
+  if (cursor < value.length) parts.push(value.slice(cursor));
+  return <>{parts}</>;
+}
+
+function ModelFeedback({ answer, inline = false }) {
+  const className = inline ? 'workbook-inline-feedback workbook-model-feedback' : 'workbook-field-feedback workbook-model-feedback';
+  return <small className={className} lang="ar" dir="rtl"><bdi lang="ar" dir="rtl">الإجابة النموذجية:</bdi><span className="workbook-bilingual-copy" dir={isSpanishText(answer) ? 'ltr' : 'rtl'}><BilingualCopy text={answer}/></span></small>;
+}
+
+function AnswerReveal({ answer, inline = false }) {
+  const className = `workbook-answer-reveal${inline ? ' is-inline' : ''}`;
+  const direction = isSpanishText(answer) ? 'ltr' : 'rtl';
+  return <span className={className} dir={direction}><span className="workbook-bilingual-copy" dir={direction}><BilingualCopy text={answer}/></span></span>;
+}
+
+function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, inline = false, showModelAnswer = false }) {
+  const key = workbookAnswerKey(activityNumber, field.id);
+  const id = `workbook-field-${safeId(key)}`;
+  const feedbackId = `${id}-feedback`;
+  const value = answers[key] ?? (field.type === 'checkbox' ? false : '');
+  const outcome = fieldResult?.[key];
+  const modelAnswer = modelAnswerFor(field);
+  const selectedOption = field.options?.find(option => option.value === value);
+  const selectDirection = selectedOption && isSpanishText(selectedOption.label) ? 'ltr' : 'rtl';
+  const invalid = outcome === 'incorrect' || outcome === 'unanswered';
+  const resultClass = outcome ? ` is-${outcome}` : '';
+  const common = {
+    id,
+    'aria-label': field.prompt,
+    'aria-invalid': invalid ? 'true' : undefined,
+    'aria-describedby': invalid ? feedbackId : undefined,
+    onChange: event => onChange(activityNumber, field.id, field.type === 'checkbox' ? event.target.checked : event.target.value),
+  };
+
+  const imageKind = field.image?.kind || 'photo';
+  const fieldImage = field.image ? <img className={`workbook-field-image workbook-field-image-${imageKind}`} src={siteImage(siteAsset(field.image.src))} alt={field.image.alt} loading="lazy"/> : null;
+
+  let input;
+  if (field.type === 'select') {
+    input = <select {...common} className="workbook-select" value={value} dir={selectDirection} style={{ direction: selectDirection, textAlign: selectDirection === 'ltr' ? 'left' : 'right' }}>
+      <option value="" dir="rtl">اختر إجابتك…</option>
+      {field.options.map(option => <option key={option.value} value={option.value} lang={isSpanishText(option.label) ? 'es' : undefined} dir={isSpanishText(option.label) ? 'ltr' : 'rtl'}>{option.label}</option>)}
+    </select>;
+  } else if (field.type === 'radio') {
+    input = <fieldset className="workbook-radio-group" aria-label={field.prompt}>
+      <legend className="sr-only">{field.prompt}</legend>
+      {field.options.map(option => {
+        const isModelAnswer = Boolean(showModelAnswer && field.accepted?.includes(option.value));
+        return <label className={`workbook-radio-option${value === option.value ? ' chosen' : ''}${isModelAnswer ? ' model-answer' : ''}`} key={option.value}>
+        <input type="radio" name={id} value={option.value} checked={value === option.value} onChange={event => onChange(activityNumber, field.id, event.target.value)} aria-invalid={invalid ? 'true' : undefined}/>
+        <span lang={isSpanishText(option.label) ? 'es' : undefined} dir={isSpanishText(option.label) ? 'ltr' : 'auto'}>{option.label}</span>
+        </label>;
+      })}
+    </fieldset>;
+  } else if (field.type === 'checkbox') {
+    input = <label className={`workbook-check-option${value ? ' checked' : ''}`} htmlFor={id}>
+      <input {...common} type="checkbox" checked={Boolean(value)}/>
+      <span lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</span>
+    </label>;
+  } else if (field.type === 'textarea') {
+    input = <textarea {...common} className="workbook-textarea" value={value} rows={field.rows || 2} placeholder={field.placeholder || 'اكتب إجابتك…'} dir="auto"/>;
+  } else {
+    input = <input {...common} className={`workbook-text-input${inline ? ' workbook-inline-input' : ''}`} type="text" value={value} placeholder={field.placeholder || (inline ? '…' : 'اكتب إجابتك…')} autoComplete="off" dir="auto"/>;
+  }
+
+  const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
+  const hiddenFeedback = invalid && <span className="sr-only" id={feedbackId}>{outcome === 'unanswered' ? 'لسه ما كتبتش إجابة.' : <>الإجابة المقبولة: <bdi lang="es" dir="ltr">{expectedLabel(field)}</bdi></>}</span>;
+
+  if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
+    {revealInPlace ? <AnswerReveal answer={modelAnswer} inline/> : input}
+    {!revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
+    {hiddenFeedback}
+  </span>;
+
+  return <div className={`workbook-field${resultClass}`} data-result={outcome || undefined}>
+    {field.type !== 'checkbox' && <div className={`workbook-field-prompt${field.image ? ` has-image is-${imageKind}` : ''}`}>
+      {fieldImage}
+      <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
+    </div>}
+    {revealInPlace ? <AnswerReveal answer={modelAnswer}/> : input}
+    {showModelAnswer && modelAnswer && field.type === 'checkbox' && <ModelFeedback answer={modelAnswer}/>}
+    {hiddenFeedback}
+  </div>;
+}
+
+function ExerciseStimulus({ item }) {
+  const contentLines = Array.isArray(item.content) ? item.content : item.content ? [item.content] : [];
+  return <div className="book-exercise-stimulus">
+    {contentLines.map((line, index) => <p key={index} lang={isSpanishText(line) ? 'es' : 'ar'} dir={isSpanishText(line) ? 'ltr' : 'rtl'}>{isSpanishText(line) ? line : <ArabicCopy text={line}/>}</p>)}
+  </div>;
+}
+
+function ExerciseInteraction({ activityNumber, config, answers, fieldResult, onChange, showModelAnswers }) {
+  const fields = config.fields || [];
+  const fieldById = new Map(fields.map(field => [field.id, field]));
+  const renderField = (field, inline = false) => <WorkbookField key={field.id} activityNumber={activityNumber} field={field} answers={answers} fieldResult={fieldResult} onChange={onChange} inline={inline} showModelAnswer={showModelAnswers}/>;
+
+  if (config.layout === 'sentence-lines') return <div className="workbook-sentence-lines" lang="es" dir="ltr">
+    {config.lines.map((line, index) => <div className={`workbook-sentence-row${line.label ? ' has-label' : ' no-label'}`} key={`${line.label}-${index}`}>
+      {line.label && <span className="workbook-sentence-label" lang="es" dir="ltr">{line.label}.</span>}
+      <p>{line.parts.map((part, partIndex) => typeof part === 'string' ? <React.Fragment key={partIndex}>{part}</React.Fragment> : renderField(fieldById.get(part.field), true))}</p>
+    </div>)}
+  </div>;
+
+  if (config.layout === 'verb-table') return <div className="workbook-table-wrap" lang="es" dir="ltr"><table className="workbook-answer-table" lang="es" dir="ltr">
+    <thead><tr>{config.table.columns.map(column => <th key={column}>{column}</th>)}</tr></thead>
+    <tbody>{config.table.rows.map(row => <tr key={row.label}><th scope="row" lang="es" dir="ltr">{row.label}</th>{row.cells.map((cell, index) => <td key={`${row.label}-${index}`}>{typeof cell === 'string' ? <span lang="es" dir="ltr">{cell}</span> : renderField(fieldById.get(cell.field), true)}</td>)}</tr>)}</tbody>
+  </table></div>;
+
+  if (config.layout === 'letters') return <div className="workbook-letter-grid" lang="es" dir="ltr">{[fields.slice(0, 13), fields.slice(13)].map((column, columnIndex) => <div className="workbook-letter-column" key={columnIndex}>
+    {column.map(field => <div className="workbook-letter-cell" key={field.id}>
+      <span className="workbook-letter" lang="es" dir="ltr">{field.id}</span>{renderField(field, true)}
+    </div>)}
+  </div>)}</div>;
+
+  if (config.layout === 'radio-grid') return <div className="workbook-radio-list">{fields.map(field => <div className="workbook-radio-row" key={field.id}>{renderField(field)}</div>)}</div>;
+
+  if (config.layout === 'repeat-list') return <div className="workbook-repeat-grid">{fields.map(field => renderField(field))}</div>;
+
+  if (config.layout === 'word-classes') return <div className="workbook-word-cloud">{fields.map(field => <div className="workbook-word-class" key={field.id}>
+    <span lang="es" dir="ltr">{field.prompt}</span>{renderField(field, true)}
+  </div>)}</div>;
+
+  if (config.layout === 'identity-card') return <div className="workbook-identity-layout">
+    <div className="workbook-identity-card" aria-label="بيانات بطاقة الهوية من الكتاب">
+      <div className="identity-card-mark">{config.document.country}</div><small>{config.document.title}</small>
+      <div className="identity-card-surname"><span>PRIMER APELLIDO · SEGUNDO APELLIDO</span><b lang="es" dir="ltr">{config.document.surname}</b></div>
+      <div className="identity-card-grid"><div><span>NOMBRE</span><b lang="es" dir="ltr">{config.document.givenName}</b></div><div><span>NACIONALIDAD</span><b lang="es" dir="ltr">{config.document.nationality}</b></div><div><span>FECHA DE NACIMIENTO</span><b lang="es" dir="ltr">{config.document.birthDate}</b></div><div><span>SEXO</span><b lang="es" dir="ltr">{config.document.sex}</b></div></div>
+    </div>
+    <div className="workbook-identity-questions">{fields.map(field => renderField(field))}</div>
+  </div>;
+
+  if (config.layout === 'people-research') return <div className="workbook-people-list">{Array.from({ length: fields.length / 2 }, (_, index) => {
+    const profession = fields[index * 2]; const nationality = fields[index * 2 + 1]; const personName = profession.prompt.split(' · ')[0];
+    return <article className="workbook-person-row" key={personName}><h4 lang="es" dir="ltr">{personName}</h4><div>{renderField(profession)}{renderField(nationality)}</div></article>;
+  })}</div>;
+
+  if (config.layout === 'verb-pairs') return <div className="workbook-verb-pairs">{Array.from({ length: fields.length / 2 }, (_, index) => {
+    const image = config.icons?.[index];
+    return <div className="workbook-verb-pair" key={index}>
+      <div className="workbook-verb-pair-symbol">{image && <img src={siteImage(siteAsset(image.src))} alt={image.alt} loading="lazy"/>}<b>{fields[index * 2].prompt.split(' · ')[0]}</b></div>
+      {renderField(fields[index * 2])}{renderField(fields[index * 2 + 1])}
+    </div>;
+  })}</div>;
+
+  if (config.layout === 'translation-pairs') return <div className="workbook-translation-grid">{fields.map(pair => <article className="workbook-translation-pair" key={pair.id}>
+    <b>{pair.prompt}</b><div>{pair.parts.map(part => renderField(part))}</div>
+  </article>)}</div>;
+
+  if (config.layout === 'image-matching-grid' || config.layout === 'icon-matching-grid') return <div className={`workbook-${config.layout}`}>{fields.map(field => renderField(field))}</div>;
+  if (config.layout === 'matching') return <div className="workbook-matching-list">{fields.map(field => renderField(field))}</div>;
+  if (config.layout === 'sequence-list') return <div className="workbook-sequence-list">{fields.map(field => renderField(field))}</div>;
+  if (config.layout === 'open-fields') return <div className="workbook-open-fields">{fields.map(field => renderField(field))}</div>;
+  return <div className="workbook-open-fields">{fields.map(field => renderField(field))}</div>;
+}
+
+function AudioAndTranscript({ item }) {
+  if (!item.audio) return null;
+  const track = item.audio.match(/_(\d+)\.mp3$/u)?.[1];
+  const displayNumber = item.activityNumber || item.number;
+  const src = siteAsset(`/materials/books/${item.audioStage || 'A1.1'}/audio/${item.audio}`);
+  const transcript = bookPracticeAudioTranscripts[item.audio];
+  return <div className="workbook-listening-tools">
+    <div className="workbook-audio-player"><div><Headphones size={17}/><span>التسجيل الأصلي</span><b lang="es" dir="ltr">PISTA {track}</b></div>
+      <audio controls preload="none" src={src} aria-label={`التسجيل الأصلي للتمرين ${displayNumber}`}>المتصفح لا يدعم تشغيل الصوت.</audio>
+    </div>
+    {transcript && <details className="workbook-transcript"><summary><span><Captions size={16}/> التفريغ والترجمة العربية</span><ChevronDown size={16}/></summary>
+      <div className="workbook-transcript-labels"><span lang="es" dir="ltr">ESPAÑOL</span><span>المعنى بالعربي</span></div>
+      <div className="workbook-transcript-rows">{transcript.spanish.map((line, index) => <div className="workbook-transcript-row" key={`${item.audio}-${index}`}><p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{transcript.arabic[index]}</p></div>)}</div>
+    </details>}
+  </div>;
+}
+
+function ExerciseCard({ item, config, answers, result, shownSolution, reviewed, onChange, onToggleSolution, onMarkReviewed }) {
+  const displayNumber = item.activityNumber || item.number;
+  const fieldResult = result?.fieldResults;
+  const checkableFields = (config.fields || []).filter(field => !field.manual);
+  const incorrectHere = checkableFields.some(field => fieldResult?.[workbookAnswerKey(item.number, field.id)] === 'incorrect');
+  const hasResult = Boolean(result);
+  const sourceImage = siteImage(siteAsset(`/materials/books/A1.1/pages/p${String(item.page).padStart(3, '0')}.webp`));
+  const solutionId = `workbook-solution-${item.number}`;
+
+  return <article className={`workbook-exercise${hasResult ? ' has-result' : ''}${incorrectHere ? ' has-errors' : ''}`}>
+    <header className="workbook-exercise-head">
+      <span className="workbook-exercise-number" lang="es" dir="ltr">{String(displayNumber).padStart(2, '0')}</span>
+      <div><span className="workbook-exercise-topic">{item.topic}</span><h3>{item.title}</h3></div>
+      <a className="workbook-page-reference" href={sourceImage} target="_blank" rel="noreferrer" aria-label={`فتح صورة صفحة ${item.page} من الكتاب`}>ص. {item.page}</a>
+    </header>
+    <p className="workbook-instruction" lang="es" dir="ltr">{item.instruction}</p>
+    <p className="workbook-arabic-help" lang="ar" dir="rtl"><ArabicCopy text={item.help || arabicActivityHelp[displayNumber]}/></p>
+    {config.showStimulus !== false && <ExerciseStimulus item={item}/>}
+    {config.image && <figure className={`workbook-exercise-image${config.image.kind ? ` is-${config.image.kind}` : ''}`}><img src={siteImage(siteAsset(config.image.src))} alt={config.image.alt} loading="lazy"/></figure>}
+    {config.document && <p className="workbook-document-caption">اقرأ بطاقة البيانات ثم جاوب عن الأسئلة:</p>}
+    {item.note && <p className="workbook-item-note" lang="ar" dir="rtl"><Lightbulb size={14}/><span><ArabicCopy text={item.note}/></span></p>}
+    <div id={solutionId}>
+      <ExerciseInteraction activityNumber={item.number} config={config} answers={answers} fieldResult={fieldResult} onChange={onChange} showModelAnswers={shownSolution}/>
+    </div>
+    {item.audio && <AudioAndTranscript item={item}/>}
+    {config.note && <p className="workbook-review-note" lang="ar" dir="rtl"><CircleHelp size={15}/><span><ArabicCopy text={config.note}/></span></p>}
+    <div className="workbook-individual-solution">
+      <button type="button" aria-expanded={shownSolution} aria-controls={solutionId} aria-label={`${shownSolution ? 'إخفاء' : 'إظهار'} حل التمرين ${displayNumber}`} onClick={() => onToggleSolution(item.number)}>
+        {shownSolution ? <EyeOff size={16}/> : <Eye size={16}/>} {shownSolution ? 'إخفاء النموذج في مكانه' : 'إظهار الإجابات في مكانها'} <span>{String(displayNumber).padStart(2, '0')}</span>
+      </button>
+      {shownSolution && config.fields?.some(field => field.manual) && <button type="button" className="workbook-reviewed-button" aria-pressed={reviewed} onClick={() => onMarkReviewed(item.number)}>{reviewed ? <><Check size={14}/> تمت المراجعة</> : 'علّم أني راجعت النموذج'}</button>}
+    </div>
+  </article>;
+}
+
+function ExerciseResult({ result, item }) {
+  if (!result) return null;
+  const displayNumber = item.activityNumber || item.number;
+  const hasObjectiveFields = result.total > 0;
+  return <section className={`workbook-result-summary${result.incorrect ? ' has-errors' : ''}${!hasObjectiveFields ? ' self-review-only' : ''}`} aria-live="polite" aria-labelledby="workbook-result-title">
+    <div className="workbook-result-icon">{result.incorrect ? <CircleHelp size={21}/> : hasObjectiveFields ? <CheckCircle2 size={21}/> : <Lightbulb size={21}/>}</div>
+    <div className="workbook-result-copy"><h3 id="workbook-result-title">نتيجة التمرين {displayNumber}</h3>
+      {hasObjectiveFields ? <p>صحيح: <b className="result-correct">{result.correct}</b><span aria-hidden="true"> · </span>للمراجعة: <b className="result-incorrect">{result.incorrect}</b><span aria-hidden="true"> · </span>بدون إجابة: <b>{result.unanswered}</b></p> : <p>ده تمرين مفتوح؛ راجع إجابتك مع النموذج الظاهر في أماكنه.</p>}
+      {result.openActivities > 0 && <small>الإجابات الكتابية لا تُصحّح آليًا؛ راجعها بنفسك مع نموذج الإجابة داخل السؤال.</small>}
+    </div>
+  </section>;
+}
+
+function ExercisePicker({ unit, exercises, results, reviewed, onSelect }) {
+  const pages = bookPracticePages.filter(page => page.unitNumber === unit.number);
+  const completedCount = exercises.filter(item => results[item.number] || reviewed.has(item.number)).length;
+  return <section className="book-exercise-picker" aria-labelledby="book-exercise-picker-title">
+    <header className="book-exercise-picker-heading">
+      <div><span className="book-page-kicker">UNIDAD {unit.number} · ص. {unit.pages}</span><h3 id="book-exercise-picker-title">اختار التمرين اللي عايز تحله</h3><p>كل تمرين هيفتح لوحده وبمساحته. تقدر ترجع للقائمة وتختار أي سؤال.</p></div>
+      <div className="book-exercise-picker-progress"><bdi dir="ltr">{completedCount} / {exercises.length}</bdi><small>تمارين اتراجعت</small></div>
+    </header>
+    <div className="book-exercise-page-groups">
+      {pages.map(page => {
+        const pageExercises = exercises.filter(item => item.page === page.page);
+        if (!pageExercises.length) return null;
+        return <section className="book-exercise-page-group" key={page.page} aria-label={`تمارين الصفحة ${page.page}`}>
+          <h4><span>صفحة الكتاب</span><bdi dir="ltr">{page.page}</bdi></h4>
+          <div className="book-exercise-choice-grid">
+            {pageExercises.map(item => {
+              const done = Boolean(results[item.number] || reviewed.has(item.number));
+              return <button type="button" className={`book-exercise-choice${done ? ' is-done' : ''}`} key={item.number} onClick={() => onSelect(item.number)}>
+                <span className="book-exercise-choice-number">{String(item.activityNumber || item.number).padStart(2, '0')}</span>
+                <span className="book-exercise-choice-copy"><b>{item.title}</b><small>{item.topic}</small></span>
+                <span className="book-exercise-choice-status" aria-label={done ? 'تمت المراجعة' : 'لم تتم المراجعة'}>{done ? <CheckCircle2 size={17}/> : <ArrowLeft size={16}/>}</span>
+              </button>;
+            })}
+          </div>
+        </section>;
+      })}
+    </div>
+  </section>;
+}
+
+function BookPracticePage() {
+  const [selectedUnit, setSelectedUnit] = useState(null);
+  const [selectedExerciseNumber, setSelectedExerciseNumber] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [exerciseResults, setExerciseResults] = useState({});
+  const [shownSolutions, setShownSolutions] = useState(() => new Set());
+  const [reviewed, setReviewed] = useState(() => new Set());
+  const exercises = useMemo(() => selectedUnit ? bookPracticeA11.filter(item => item.unitNumber === selectedUnit) : [], [selectedUnit]);
+  const activeExercise = exercises.find(item => item.number === selectedExerciseNumber) || null;
+  const activeIndex = activeExercise ? exercises.findIndex(item => item.number === activeExercise.number) : -1;
+  const activeConfig = activeExercise ? bookPracticeInteractions[activeExercise.number] : null;
+  const activeResult = activeExercise ? exerciseResults[activeExercise.number] || null : null;
+  const activeFields = activeConfig ? allFields(activeConfig) : [];
+  const answeredCount = activeExercise ? activeFields.filter(field => filled(answers[workbookAnswerKey(activeExercise.number, field.id)])).length : 0;
+  const completedCount = exercises.filter(item => exerciseResults[item.number] || reviewed.has(item.number)).length;
+  const selectedUnitDetails = workbookUnits.find(unit => unit.number === selectedUnit);
+
+  function updateAnswer(activityNumber, fieldId, value) {
+    const key = workbookAnswerKey(activityNumber, fieldId);
+    setAnswers(current => ({ ...current, [key]: value }));
+    setExerciseResults(current => { const next = { ...current }; delete next[activityNumber]; return next; });
+    setShownSolutions(current => { const next = new Set(current); next.delete(activityNumber); return next; });
+    setReviewed(current => { const next = new Set(current); next.delete(activityNumber); return next; });
+  }
+
+  function gradeExercise(item) {
+    const result = scoreWorkbookPage({ page: item.page, left: [item.number], right: [] }, answers);
+    setExerciseResults(current => ({ ...current, [item.number]: result }));
+  }
+
+  function toggleSolution(activityNumber) {
+    setShownSolutions(current => { const next = new Set(current); if (next.has(activityNumber)) next.delete(activityNumber); else next.add(activityNumber); return next; });
+  }
+
+  function markReviewed(activityNumber) {
+    setReviewed(current => { const next = new Set(current); if (next.has(activityNumber)) next.delete(activityNumber); else next.add(activityNumber); return next; });
+  }
+
+  function openExercise(number) {
+    setSelectedExerciseNumber(number);
+    setTimeout(() => document.getElementById('workbook-exercise-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  }
+
+  function navigateExercise(nextIndex) {
+    const next = exercises[Math.max(0, Math.min(exercises.length - 1, nextIndex))];
+    if (next) openExercise(next.number);
   }
 
   if (!selectedUnit) return <section className="book-practice-page book-unit-picker" aria-labelledby="book-unit-picker-title" lang="ar" dir="rtl">
     <header className="book-unit-picker-hero">
       <span className="book-practice-kicker"><BookOpen size={16}/> مكتبة تدريبات الكتاب <span>A1.1</span></span>
       <h2 id="book-unit-picker-title">اختار الوحدة اللي عايز تراجعها</h2>
-      <p>كل وحدة هتفتح تدريبات <b lang="es" dir="ltr">Más ejercicios</b> بإجاباتها، ومصدر كل نشاط من صفحات الكتاب.</p>
-      <div className="book-unit-picker-meta"><span>📘 Aula internacional Plus 1</span><span>تجربة الوحدة الأولى جاهزة</span></div>
+      <p>اختار الوحدة، وبعدها هتظهر قائمة التمارين. افتح أي تمرين لوحده، حلّه، وبعدها انتقل للي بعده.</p>
+      <div className="book-unit-picker-meta"><span>📘 Aula internacional Plus 1</span><span>٣ وحدات · ٢١ صفحة · ص. 141–161</span></div>
     </header>
     <div className="book-unit-grid" aria-label="وحدات تدريبات الكتاب">
       {workbookUnits.map(unit => <article key={unit.number} className={`book-unit-card${unit.available ? ' available' : ' coming-soon'}`}>
         <div className="book-unit-card-top"><span className="book-unit-card-number">{String(unit.number).padStart(2, '0')}</span><span className={`book-unit-status${unit.available ? ' ready' : ''}`}>{unit.available ? <Check size={13}/> : <LockKeyhole size={13}/>} {unit.status}</span></div>
         <div className="book-unit-card-copy"><span>UNIDAD {unit.number}</span><h3 lang="es" dir="ltr">{unit.title}</h3><p>{unit.summary}</p></div>
-        {unit.available ? <><div className="book-unit-card-details"><span><BookOpen size={14}/> 28 تمرينًا</span><span>صفحات 141–147</span></div><button type="button" className="book-unit-open" onClick={() => setSelectedUnit(unit.number)}>افتح تدريبات الوحدة <ArrowRight size={16}/></button></> : <div className="book-unit-card-details"><span>المحتوى بيتجهّز</span></div>}
+        {unit.available ? <><div className="book-unit-card-details"><span><BookOpen size={14}/> {bookPracticeA11.filter(item => item.unitNumber === unit.number).length} تمرينًا</span><span>الكتاب ص. {unit.pages}</span></div><button type="button" className="book-unit-open" onClick={() => { setSelectedExerciseNumber(null); setSelectedUnit(unit.number); }}>اختار تمرينًا <ArrowLeft size={16}/></button></> : <div className="book-unit-card-details"><span>المحتوى بيتجهّز</span></div>}
       </article>)}
     </div>
-    <p className="book-unit-picker-foot"><Lightbulb size={16}/> الوحدات اللي عليها «قريبًا» هتظهر هنا لما تكتمل تدريباتها الموثّقة.</p>
+    <p className="book-unit-picker-foot"><Lightbulb size={16}/> الوحدات اللي عليها «قريبًا» هتظهر هنا لما تكتمل أنشطتها وإجاباتها الموثّقة.</p>
   </section>;
 
-  return <section className="book-practice-page" aria-labelledby="book-practice-title" lang="ar" dir="rtl">
-    <button type="button" className="book-practice-back" onClick={() => setSelectedUnit(null)}><ArrowRight size={17}/> رجوع لاختيار الوحدة</button>
-    <header className="book-practice-hero">
-      <div className="book-practice-hero-copy">
-        <span className="book-practice-kicker"><BookOpen size={16}/> تدريبات من الكتاب الأصلي <span>A1.1</span></span>
-        <h2 id="book-practice-title"><span lang="es" dir="ltr">Más ejercicios</span> <b lang="ar" dir="rtl">· الوحدة 1</b></h2>
-        <p>تدرّب على أنشطة <b lang="es" dir="ltr">Nosotros y nosotras</b> واحدة واحدة، واكشف الحل لما تخلص محاولتك.</p>
-        <div className="book-practice-hero-meta"><span><BookOpen size={15}/> 28 نشاطًا موثّقًا</span><span>صفحات الكتاب 141–147</span><span><Headphones size={15}/> 3 تسجيلات مع تفريغ وترجمة</span></div>
-      </div>
-      <div className="book-practice-stamp" aria-hidden="true"><span>UNIDAD</span><b>1</b><i>¡Vamos!</i></div>
-      <div className="book-practice-hero-foot"><Lightbulb size={16}/><span>كل نشاط له زر حلّ مستقل: افتح إجابة النشاط اللي خلصته بس، وباقي الحلول تفضل مقفولة. اسمع التسجيل وافتح تفريغه وقت ما تحتاج.</span></div>
+  const unitExercises = exercises;
+  const unitProgress = selectedUnitDetails ? `${completedCount} / ${unitExercises.length}` : '';
+  return <section className="book-workbook" aria-labelledby="workbook-title" lang="ar" dir="rtl">
+    <button type="button" className="book-practice-back" onClick={() => { setSelectedUnit(null); setSelectedExerciseNumber(null); }}><ArrowRight size={17}/> رجوع لاختيار الوحدة</button>
+    <header className="book-workbook-intro" id="workbook-title">
+      <div><span className="book-practice-kicker"><BookOpen size={16}/> كراسة تفاعلية · A1.1</span><h2><span lang="es" dir="ltr">{selectedUnitDetails?.title}</span> <b>· الوحدة {selectedUnit}</b></h2><p>اختار سؤالًا من القائمة. كل تمرين له صفحة مستقلة، وإجاباته تظهر في أماكنها بدون مربعات تصحيح مكررة.</p></div>
+      <div className="book-workbook-progress"><b><bdi dir="ltr">{unitProgress}</bdi></b><small>تمارين اتراجعت</small></div>
     </header>
-
-    <div className="book-practice-toolbar">
-      <div className="book-practice-toolbar-heading"><div className="book-practice-toolbar-title"><span className="book-practice-eyebrow">مكتبة التدريبات</span><b>{filter === 'الكل' ? 'كل أنشطة الوحدة' : filter}</b><small>ظاهر {exercises.length} من {bookPracticeA11.length} نشاطًا</small></div>
-        <label className="book-practice-search"><Search size={17}/><span className="sr-only">ابحث في تدريبات الوحدة</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="ابحث عن نشاط أو كلمة…" aria-label="ابحث في تدريبات الوحدة"/>{query && <button type="button" aria-label="مسح البحث" onClick={() => setQuery('')}><X size={15}/></button>}</label>
-      </div>
-      <div className="book-practice-filters" role="group" aria-label="تصفية تدريبات الكتاب حسب النوع">
-        {topics.map(topic => { const count = topic === 'الكل' ? bookPracticeA11.length : bookPracticeA11.filter(item => item.topic === topic).length; return <button key={topic} type="button" className={filter === topic ? 'selected' : ''} aria-pressed={filter === topic} onClick={() => setFilter(topic)}><span>{topic}</span><small>{count}</small></button>; })}
-      </div>
-    </div>
-    <div className="book-practice-progress" aria-live="polite"><span className="book-practice-progress-icon"><Check size={16}/></span><div><b>إجابات مكشوفة: {visibleRevealedCount} من {exercises.length}</b><span>فتح الحل لا يغيّر إجابات الأنشطة الأخرى.</span></div><span className="book-practice-progress-meter"><i style={{ width: `${exercises.length ? visibleRevealedCount / exercises.length * 100 : 0}%` }}/></span></div>
-
-    {exercises.length === 0 ? <div className="book-practice-empty"><Search size={21}/><b>ملقيناش نشاط بالمواصفات دي</b><span>جرّب كلمة تانية أو ارجع لكل الأنشطة.</span><button type="button" onClick={() => { setQuery(''); setFilter('الكل'); }}>عرض كل الأنشطة</button></div> : <div className="book-practice-list">
-      {exercises.map(item => {
-        const answerIsOpen = revealed.has(item.number);
-        const pageImage = siteImage(siteAsset(`/materials/books/A1.1/pages/p${String(item.page).padStart(3, '0')}.webp`));
-        const audioSrc = item.audio ? siteAsset(`/materials/books/${item.audioStage || 'A1.1'}/audio/${item.audio}`) : null;
-        const transcript = item.audio ? bookPracticeAudioTranscripts[item.audio] : null;
-        return <article className={`book-practice-card${answerIsOpen ? ' answer-open' : ''}`} key={item.number}>
-          <header className="book-practice-card-head">
-            <span className="book-practice-number">{String(item.number).padStart(2, '0')}</span>
-            <div className="book-practice-card-title"><span>{item.topic}</span><h3>{item.title}</h3></div>
-            <a className="book-practice-source" href={pageImage} target="_blank" rel="noreferrer" aria-label={`فتح صورة صفحة ${item.page} من الكتاب`}>ص. {item.page} <ChevronDown size={14}/></a>
-          </header>
-          <div className="book-practice-task" lang="es" dir="ltr">{item.instruction}</div>
-          {item.note && <p className="book-practice-note"><Lightbulb size={15}/><span>{item.note}</span></p>}
-          <div className="book-practice-content">
-            {item.content.map((line, index) => <p key={index} className={isSpanishLine(line) ? 'practice-line spanish-line' : 'practice-line'} dir={isSpanishLine(line) ? 'ltr' : 'auto'} lang={isSpanishLine(line) ? 'es' : undefined}>{line}</p>)}
-          </div>
-          {audioSrc && <div className="book-practice-listening">
-            <div className="book-practice-audio"><span><Headphones size={17}/> التسجيل الأصلي <b lang="es" dir="ltr">PISTA {item.audio.match(/_(\d+)\.mp3$/)?.[1]}</b></span><audio controls preload="none" src={audioSrc} aria-label={`التسجيل الأصلي للتمرين ${item.number}`}>المتصفح لا يدعم تشغيل الصوت.</audio></div>
-            {transcript && <details className="book-practice-transcript"><summary><span><Captions size={17}/> التفريغ والترجمة العربية</span><ChevronDown size={17}/></summary>
-              <div className="book-practice-transcript-content"><div className="book-practice-transcript-labels"><span lang="es" dir="ltr">ESPAÑOL · كما في التسجيل</span><span>بالعربي · معنى الكلمات</span></div>
-                <div className="book-practice-transcript-lines">{transcript.spanish.map((line, index) => <div className="book-practice-transcript-row" key={`${item.audio}-${index}`}><p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{transcript.arabic[index]}</p></div>)}</div>
-                <p className="book-practice-transcript-foot">التفريغ مرتبط بالتسجيل الأصلي لهذا التمرين؛ شغّل الصوت واسمع، وبعدها راجع السطر اللي محتاجه.</p>
+    {!activeExercise ? <>
+      <ExercisePicker unit={selectedUnitDetails} exercises={unitExercises} results={exerciseResults} reviewed={reviewed} onSelect={openExercise}/>
+      </> : <>
+        <nav className="workbook-question-toolbar" aria-label="التنقل بين قائمة التمارين والتمرين الحالي">
+          <button type="button" onClick={() => setSelectedExerciseNumber(null)}><ArrowRight size={16}/> قائمة التمارين</button>
+          <span>تمرين <bdi dir="ltr">{activeIndex + 1} / {unitExercises.length}</bdi></span>
+          <span>صفحة الكتاب <bdi dir="ltr">{activeExercise.page}</bdi></span>
+        </nav>
+        <div className="book-workbook-page-position" aria-live="polite"><span>التمرين <bdi dir="ltr">{activeExercise.activityNumber || activeExercise.number}</bdi></span><span><bdi dir="ltr">{answeredCount} / {activeFields.length}</bdi> خانات مكتملة</span><span className="book-workbook-position-progress"><i style={{ width: `${activeFields.length ? answeredCount / activeFields.length * 100 : 0}%` }}/></span></div>
+        <article className="book-workbook-page single-exercise" id="workbook-exercise-top" aria-label={`التمرين ${activeExercise.activityNumber || activeExercise.number}`}>
+          <div className="book-workbook-columns single-column">
+            <div className="workbook-column workbook-column-single">
+              <ExerciseCard item={activeExercise} config={activeConfig} answers={answers} result={activeResult} shownSolution={shownSolutions.has(activeExercise.number)} reviewed={reviewed.has(activeExercise.number)} onChange={updateAnswer} onToggleSolution={toggleSolution} onMarkReviewed={markReviewed}/>
+              <div className="workbook-page-actions single-exercise-actions">
+                <div className="workbook-page-action-note"><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></div>
+                <button type="button" className="workbook-check-page" onClick={() => gradeExercise(activeExercise)}><CheckCircle2 size={18}/>{activeResult ? 'أعد تصحيح التمرين' : 'صحّح التمرين'}</button>
               </div>
-            </details>}
-          </div>}
-          <button type="button" className="book-practice-answer-button" aria-expanded={answerIsOpen} aria-controls={`book-practice-answer-${item.number}`} aria-label={`${answerIsOpen ? 'إخفاء' : 'إظهار'} حل التمرين ${item.number}`} onClick={() => toggleAnswer(item.number)}>
-            {answerIsOpen ? <EyeOff size={17}/> : <Eye size={17}/>} {answerIsOpen ? 'إخفاء حلّ التمرين' : 'إظهار حلّ التمرين'} <span className="book-practice-answer-button-number">{String(item.number).padStart(2, '0')}</span>
-          </button>
-          <div className="book-practice-answer" id={`book-practice-answer-${item.number}`} hidden={!answerIsOpen}>
-            <div className="book-practice-answer-heading"><span><Check size={16}/></span><div><b>الحل النموذجي لهذا النشاط</b><small>تمرين {item.number} · صفحة {item.page}</small></div></div>
-            <div className="book-practice-answer-lines">{item.answer.map((line, index) => <p key={index} dir={isSpanishLine(line) ? 'ltr' : 'auto'} lang={isSpanishLine(line) ? 'es' : undefined}>{line}</p>)}</div>
+              {activeResult && <ExerciseResult result={activeResult} item={activeExercise}/>}
+            </div>
           </div>
-        </article>;
-      })}
-    </div>}
-
-    <footer className="book-practice-footer"><Volume2 size={17}/><span>التمارين المفتوحة لها إجابات نموذجية قابلة للتعديل؛ جرّب إجابتك الأول وبعدين قارنها بالحل.</span><span className="book-practice-answer-count">إجابات ظاهرة: {visibleRevealedCount}</span></footer>
+        </article>
+        <nav className="workbook-bottom-navigation" aria-label="التنقل بين التمارين">
+          <button type="button" disabled={activeIndex <= 0} onClick={() => navigateExercise(activeIndex - 1)}><ArrowRight size={17}/> التمرين السابق</button>
+          <span>تمرين <bdi dir="ltr">{activeIndex + 1}</bdi> من <bdi dir="ltr">{unitExercises.length}</bdi></span>
+          <button type="button" disabled={activeIndex >= unitExercises.length - 1} onClick={() => navigateExercise(activeIndex + 1)}>التمرين التالي <ArrowLeft size={17}/></button>
+        </nav>
+      </>}
   </section>;
 }
 

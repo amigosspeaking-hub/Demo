@@ -1,8 +1,10 @@
-export const bookPracticeA11 = [
+import { additionalWorkbookExercises } from './bookPracticeAdditional.js';
+
+const unitOneExercises = [
   {
     number: 1, page: 141, topic: 'مفردات', title: 'كلمة تبدأ بكل حرف',
     instruction: 'Escribe palabras en español que empiecen por estas letras. Puedes usar el diccionario.',
-    note: 'اكتب كلمة إسبانية تبدأ بكل حرف. دي إجابات نموذجية؛ فيه كلمات تانية صحيحة. ملاحظة: قائمة الكتاب لا تتضمن Ñ، رغم إنه حرف إسباني، فتقدر تضيف له كلمة للمراجعة.',
+    note: 'اكتب كلمة إسبانية لكل حرف ظاهر في الصفحة؛ دي أمثلة وليست إجابات وحيدة. المصدر لا يطلب X وÑ، رغم وجودهما في الأبجدية الإسبانية؛ يمكنك التدرب عليهما اختياريًا خارج خانات النشاط.',
     content: ['A · B · C · D · E · F · G · H · I · J · K · L · M', 'N · O · P · Q · R · S · T · U · V · W · Y · Z'],
     answer: ['A amigo · B Barcelona · C casa · D día · E estudiante · F familia', 'G gracias · H hola · I isla · J jueves · K kilo · L libro', 'M Madrid · N nombre · O ocho · P profesor · Q queso · R restaurante', 'S sábado · T teléfono · U universidad · V Valencia · W web · Y yo · Z zapato'],
   },
@@ -10,13 +12,14 @@ export const bookPracticeA11 = [
     number: 2, page: 141, topic: 'تواصل', title: 'التحية والوداع',
     instruction: 'Clasifica en la tabla estas expresiones: SALUDAR / DESPEDIRSE.',
     content: ['¡Adiós! · Buenos días · ¡Hasta mañana! · ¿Qué tal? · Buenas tardes', '¡Hasta el lunes! · Buenas noches · ¡Hasta luego! · ¡Hola! · ¿Cómo estás? · ¿Cómo andas?'],
-    answer: ['التحية (SALUDAR): Buenos días · ¿Qué tal? · Buenas tardes · Buenas noches · ¡Hola! · ¿Cómo estás? · ¿Cómo andas?', 'الوداع (DESPEDIRSE): ¡Adiós! · ¡Hasta mañana! · ¡Hasta el lunes! · ¡Hasta luego!'],
+    note: 'عبارة «مساء الخير/ليلة سعيدة» تُستخدم للتحية عند الوصول وللوداع عند الانصراف؛ يُقبل التصنيفان حسب السياق.',
+    answer: ['التحية (SALUDAR): Buenos días · ¿Qué tal? · Buenas tardes · Buenas noches · ¡Hola! · ¿Cómo estás? · ¿Cómo andas?', 'الوداع (DESPEDIRSE): ¡Adiós! · ¡Hasta mañana! · ¡Hasta el lunes! · ¡Hasta luego! · «Buenas noches» أيضًا عند الانصراف.'],
   },
   {
     number: 3, page: 141, topic: 'مفردات', title: 'المهنة ومكان العمل',
     instruction: 'Escribe dónde trabajan estas personas. Puede haber más de una opción posible.',
     content: ['أماكن العمل: en un hotel · en una tienda · en un restaurante · en un hospital · en un laboratorio · en una escuela de idiomas', 'a. un/a profesor/a · b. un/a enfermero/a · c. un/a camarero/a · d. un/a dependiente/a · e. un/a científico/a · f. un/a recepcionista'],
-    answer: ['a. profesor/a → en una escuela de idiomas (también en una escuela).', 'b. enfermero/a → en un hospital.', 'c. camarero/a → en un restaurante (también en un hotel).', 'd. dependiente/a → en una tienda.', 'e. científico/a → en un laboratorio (también en un hospital).', 'f. recepcionista → en un hotel.'],
+    answer: ['a. profesor/a → en una escuela de idiomas (también en una escuela).', 'b. enfermero/a → en un hospital.', 'c. camarero/a → en un restaurante (también en un hotel).', 'd. dependiente/a → en una tienda.', 'e. científico/a → en un laboratorio (también en un hospital).', 'f. recepcionista → en un hotel (también en un hospital).'],
   },
   {
     number: 4, page: 141, topic: 'قواعد', title: 'مذكر أم مؤنث؟',
@@ -64,9 +67,9 @@ export const bookPracticeA11 = [
   },
   {
     number: 11, page: 143, topic: 'استماع', title: 'اسمع وكرّر الكلمات', audio: 'auint_plus_1_33.mp3',
-    instruction: 'Escucha las siguientes palabras y repítelas prestando atención a los sonidos de las letras o grupos de letras en negrita.',
+    instruction: 'Escucha las siguientes palabras y repítelas prestando atención a los sonidos de las letras o grupos de letras en negrita. Puedes grabarte con el móvil.',
     content: ['francés · Paco · queso · científica · trece · cocinero · arquitectura · Argentina · jamón · lengua · marroquí'],
-    answer: ['الكلمات كما في التسجيل: francés · Paco · queso · científica · trece · cocinero · arquitectura · Argentina · jamón · lengua · marroquí.', 'ركّز على نطق c وqu وz وg وj، وكرّر كل كلمة بعد سماعها.'],
+    answer: ['الكلمات كما في التسجيل: francés · Paco · queso · científica · trece · cocinero · arquitectura · Argentina · jamón · lengua · marroquí.', 'ركّز على الحروف والمجموعات المكتوبة بالخط العريض: c وqu وg وj. لا يظهر الحرف z في قائمة كلمات هذا النشاط.'],
   },
   {
     number: 12, page: 143, topic: 'أرقام', title: 'عمليات حسابية بالأرقام',
@@ -152,7 +155,7 @@ export const bookPracticeA11 = [
     instruction: 'Piensa en tres personas importantes para ti y escribe un breve texto de presentación. Incluye nombre, edad, nacionalidad y profesión.',
     note: 'تدريب شخصي؛ استخدم القالب أو بدّل البيانات لتناسب الأشخاص اللي اخترتهم.',
     content: ['ابدأ مثل مثال الكتاب: Mi mejor amiga se llama…'],
-    answer: ['مثال قابل للتعديل: Mi mejor amiga se llama Sara. Tiene 25 años, es egipcia y es profesora.', 'Mi hermano se llama Omar. Tiene 30 años, es egipcio y es médico.', 'Mi cantante favorita se llama Rosalía. Es española y es cantante.'],
+    answer: ['مثال قابل للتعديل: Mi mejor amiga se llama Sara. Tiene 25 años, es egipcia y es profesora.', 'Mi hermano se llama Omar. Tiene 30 años, es egipcio y es médico.', 'Mi profesora de español se llama Ana. Tiene 40 años, es española y es profesora.'],
   },
   {
     number: 26, page: 147, topic: 'مفردات', title: 'اربِط كل أيقونة بفعلين',
@@ -172,6 +175,8 @@ export const bookPracticeA11 = [
     instruction: 'Clasifica las palabras de la actividad 27 en una tabla: las que se parecen a tu lengua, las que no se parecen y las que se parecen a otra lengua que conoces.',
     note: 'النتيجة بتختلف حسب الكلمات واللغات اللي تعرفها. ده تصنيف نموذجي من مفردات التمرين 27.',
     content: ['مشابهة للعربية · غير مشابهة للعربية · مشابهة للإنجليزية أو لغة أخرى'],
-    answer: ['قريبة من العربية بسبب الاقتراض: el móvil / موبايل، el teléfono / تليفون.', 'مختلفة عن العربية: llamarse، tener años، nacionalidad.', 'قريبة من الإنجليزية: profesor / professor، importante / important، música / music.', 'اختار الكلمات اللي كتبتها فعلًا في التمرين 27؛ التصنيف ممكن يختلف.'],
+    answer: ['متشابهة في الاستعمال الدارج: el móvil / موبايل.', 'مختلفة عن العربية في الصياغة: llamarse، tener … años، trabajar de.', 'قريبة من الإنجليزية: la profesión / profession، la nacionalidad / nationality، electrónico / electronic (في correo electrónico).', 'اختار الكلمات اللي كتبتها فعلًا في التمرين 27؛ التصنيف ممكن يختلف.'],
   },
-];
+].map(item => ({ ...item, unitNumber: 1, activityNumber: item.number }));
+
+export const bookPracticeA11 = [...unitOneExercises, ...additionalWorkbookExercises];
