@@ -86,6 +86,13 @@ function modelAnswerFor(field) {
   }).join(' / ');
 }
 
+function learnerAnswerFor(field, value, outcome) {
+  if (outcome === 'unanswered') return 'بدون إجابة';
+  if (field.type === 'select' || field.type === 'radio') return field.options?.find(option => option.value === value)?.label || String(value ?? '');
+  if (field.type === 'checkbox') return value ? 'تم الاختيار' : 'لم يتم الاختيار';
+  return Array.isArray(value) ? value.join(' · ') : String(value ?? '').trim() || 'بدون إجابة';
+}
+
 // Keep embedded Spanish as complete LTR runs; isolate list separators before RTL layout can reorder the words.
 const latinRunPattern = /[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*(?:(?:[ \t]*[.,;:!?·،؛/–—-]+[ \t]*|[ \t]+و[ \t]*)[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*)*(?:[.,;:!?]+)?/gu;
 const arabicRunPattern = /[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*(?:[.,;:!?·،؛/–—-]+[ \t]*[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*)*(?:[.,;:!?]+)?/gu;
@@ -136,10 +143,11 @@ function ModelFeedback({ answer, inline = false }) {
   return <small className={className} lang="ar" dir="rtl"><bdi lang="ar" dir="rtl">الإجابة النموذجية:</bdi><span className="workbook-bilingual-copy" dir={isSpanishText(answer) ? 'ltr' : 'rtl'}><BilingualCopy text={answer}/></span></small>;
 }
 
-function AnswerReveal({ answer, inline = false }) {
-  const className = `workbook-answer-reveal${inline ? ' is-inline' : ''}`;
+function AnswerReveal({ answer, inline = false, outcome }) {
+  const className = `workbook-answer-reveal${inline ? ' is-inline' : ''}${outcome ? ` is-${outcome}` : ''}`;
   const direction = isSpanishText(answer) ? 'ltr' : 'rtl';
-  return <span className={className} dir={direction}><span className="workbook-bilingual-copy" dir={direction}><BilingualCopy text={answer}/></span></span>;
+  const outcomeLabel = outcome === 'correct' ? 'إجابة صحيحة' : outcome === 'incorrect' ? 'إجابة غير صحيحة' : outcome === 'unanswered' ? 'بدون إجابة' : '';
+  return <span className={className} dir={direction}><span className="workbook-bilingual-copy" dir={direction}><BilingualCopy text={answer}/></span>{outcome && <span className={`workbook-field-status-mark is-${outcome}`} role="img" aria-label={outcomeLabel} title={outcomeLabel}><WorkbookResultIcon outcome={outcome}/></span>}</span>;
 }
 
 function WorkbookResultIcon({ outcome }) {
@@ -158,10 +166,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   const selectedOption = field.options?.find(option => option.value === value);
   const selectDirection = selectedOption && isSpanishText(selectedOption.label) ? 'ltr' : 'rtl';
   const invalid = outcome === 'incorrect' || outcome === 'unanswered';
-  const resultClass = outcome ? ` is-${outcome}` : '';
-  const outcomeLabel = outcome === 'correct' ? 'إجابة صحيحة' : outcome === 'incorrect' ? 'إجابة غير صحيحة' : outcome === 'unanswered' ? 'بدون إجابة' : '';
-  const outcomeMark = outcome && <span className={`workbook-field-status-mark is-${outcome}`} role="img" aria-label={outcomeLabel} title={outcomeLabel}><WorkbookResultIcon outcome={outcome}/></span>;
-  const outcomeStatus = outcome && <span className={`workbook-field-status is-${outcome}`} lang="ar" dir="rtl"><WorkbookResultIcon outcome={outcome}/><span>{outcomeLabel}</span></span>;
+  const resultClass = outcome && !showModelAnswer ? ` is-${outcome}` : '';
   const common = {
     id,
     'aria-label': field.prompt,
@@ -202,22 +207,25 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   }
 
   const revealInPlace = showModelAnswer && Boolean(modelAnswer) && !field.hideInlineModel && field.type !== 'radio' && field.type !== 'checkbox';
+  const showScoredAnswer = Boolean(outcome) && !showModelAnswer;
+  const scoredAnswer = showScoredAnswer ? learnerAnswerFor(field, value, outcome) : '';
+  const displayedAnswer = showScoredAnswer
+    ? <AnswerReveal answer={scoredAnswer} inline={inline} outcome={outcome}/>
+    : revealInPlace ? <AnswerReveal answer={modelAnswer} inline={inline}/> : input;
   const hiddenFeedback = invalid && <span className="sr-only" id={feedbackId}>{outcome === 'unanswered' ? 'لسه ما كتبتش إجابة.' : <>الإجابة المقبولة: <bdi lang="es" dir="ltr">{expectedLabel(field)}</bdi></>}</span>;
 
   if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
-    {revealInPlace ? <AnswerReveal answer={modelAnswer} inline/> : input}
-    {outcomeMark}
-    {!revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
+    {displayedAnswer}
+    {!showScoredAnswer && !revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
     {hiddenFeedback}
   </span>;
 
   return <div className={`workbook-field${resultClass}`} data-result={outcome || undefined}>
     {field.type !== 'checkbox' && <div className={`workbook-field-prompt${field.image ? ` has-image is-${imageKind}` : ''}`}>
       {fieldImage}
-      <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
+      <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace || showScoredAnswer ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
     </div>}
-    {revealInPlace ? <AnswerReveal answer={modelAnswer}/> : input}
-    {outcomeStatus}
+    {displayedAnswer}
     {showModelAnswer && modelAnswer && field.type === 'checkbox' && <ModelFeedback answer={modelAnswer}/>}
     {hiddenFeedback}
   </div>;
@@ -419,6 +427,11 @@ function BookPracticePage() {
     setExerciseResults(current => ({ ...current, [item.number]: result }));
   }
 
+  function clearExerciseGrading(item) {
+    setExerciseResults(current => { const next = { ...current }; delete next[item.number]; return next; });
+    setShownSolutions(current => { const next = new Set(current); next.delete(item.number); return next; });
+  }
+
   function toggleSolution(activityNumber) {
     setShownSolutions(current => { const next = new Set(current); if (next.has(activityNumber)) next.delete(activityNumber); else next.add(activityNumber); return next; });
   }
@@ -477,7 +490,7 @@ function BookPracticePage() {
               <ExerciseCard item={activeExercise} config={activeConfig} answers={answers} result={activeResult} shownSolution={shownSolutions.has(activeExercise.number)} reviewed={reviewed.has(activeExercise.number)} onChange={updateAnswer} onToggleSolution={toggleSolution} onMarkReviewed={markReviewed}/>
               <div className="workbook-page-actions single-exercise-actions">
                 <div className="workbook-page-action-note"><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></div>
-                <button type="button" className="workbook-check-page" onClick={() => gradeExercise(activeExercise)}><CheckCircle2 size={18}/>{activeResult ? 'أعد تصحيح التمرين' : 'صحّح التمرين'}</button>
+                <button type="button" className="workbook-check-page" onClick={() => activeResult ? clearExerciseGrading(activeExercise) : gradeExercise(activeExercise)}>{activeResult ? <RotateCcw size={18}/> : <CheckCircle2 size={18}/>}{activeResult ? 'عدّل إجاباتك' : 'صحّح التمرين'}</button>
               </div>
               {activeResult && <ExerciseResult result={activeResult} item={activeExercise}/>}
             </div>
