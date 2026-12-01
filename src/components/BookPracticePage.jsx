@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Captions, Check, CheckCircle2, ChevronDown,
-  CircleHelp, CircleX, Eye, EyeOff, Headphones, Lightbulb, LockKeyhole, RotateCcw, Volume2,
+  ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2,
+  CircleHelp, Eye, EyeOff, Lightbulb, LockKeyhole, RotateCcw,
 } from 'lucide-react';
 import { bookPracticeA11 } from '../data/bookPracticeA11.js';
 import { bookPracticeAudioTranscripts } from '../data/bookPracticeAudioTranscripts.js';
@@ -9,6 +9,7 @@ import {
   bookPracticeInteractions, bookPracticePages, scoreWorkbookPage, workbookAnswerKey,
 } from '../data/bookPracticeInteractions.js';
 import { siteAsset, siteImage } from '../data/siteAssets.js';
+import BookAudioPlayer from './BookAudioPlayer.jsx';
 import './book-practice.css';
 
 const workbookUnits = [
@@ -86,13 +87,6 @@ function modelAnswerFor(field) {
   }).join(' / ');
 }
 
-function learnerAnswerFor(field, value, outcome) {
-  if (outcome === 'unanswered') return 'بدون إجابة';
-  if (field.type === 'select' || field.type === 'radio') return field.options?.find(option => option.value === value)?.label || String(value ?? '');
-  if (field.type === 'checkbox') return value ? 'تم الاختيار' : 'لم يتم الاختيار';
-  return Array.isArray(value) ? value.join(' · ') : String(value ?? '').trim() || 'بدون إجابة';
-}
-
 // Keep embedded Spanish as complete LTR runs; isolate list separators before RTL layout can reorder the words.
 const latinRunPattern = /[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*(?:(?:[ \t]*[.,;:!?·،؛/–—-]+[ \t]*|[ \t]+و[ \t]*)[\p{Script=Latin}\d]+(?:[ \t]+[\p{Script=Latin}\d]+)*)*(?:[.,;:!?]+)?/gu;
 const arabicRunPattern = /[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*(?:[.,;:!?·،؛/–—-]+[ \t]*[\p{Script=Arabic}\p{M}٠-٩]+(?:[ \t]+[\p{Script=Arabic}\p{M}٠-٩]+)*)*(?:[.,;:!?]+)?/gu;
@@ -166,19 +160,6 @@ function ModelFeedback({ answer, inline = false }) {
   </small>;
 }
 
-function AnswerReveal({ answer, inline = false, outcome }) {
-  const className = `workbook-answer-reveal${inline ? ' is-inline' : ''}${outcome ? ` is-${outcome}` : ''}`;
-  const direction = isSpanishText(answer) ? 'ltr' : 'rtl';
-  const outcomeLabel = outcome === 'correct' ? 'إجابة صحيحة' : outcome === 'incorrect' ? 'إجابة غير صحيحة' : outcome === 'unanswered' ? 'بدون إجابة' : '';
-  return <span className={className} dir={direction}><span className="workbook-bilingual-copy" dir={direction}><BilingualCopy text={answer}/></span>{outcome && <span className={`workbook-field-status-mark is-${outcome}`} role="img" aria-label={outcomeLabel} title={outcomeLabel}><WorkbookResultIcon outcome={outcome}/></span>}</span>;
-}
-
-function WorkbookResultIcon({ outcome }) {
-  if (outcome === 'correct') return <CheckCircle2 size={14} aria-hidden="true"/>;
-  if (outcome === 'incorrect') return <CircleX size={14} aria-hidden="true"/>;
-  return <CircleHelp size={14} aria-hidden="true"/>;
-}
-
 function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, inline = false, showModelAnswer = false }) {
   const key = workbookAnswerKey(activityNumber, field.id);
   const id = `workbook-field-${safeId(key)}`;
@@ -243,14 +224,12 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
     input = <input {...common} className={`workbook-text-input${inline ? ' workbook-inline-input' : ''}${revealInPlace ? ' is-model-revealed' : ''}`} type="text" value={revealInPlace ? modelAnswer : value} placeholder={field.placeholder || (inline ? '…' : 'اكتب إجابتك…')} autoComplete="off" disabled={revealInPlace} dir={revealInPlace ? (isSpanishText(modelAnswer) ? 'ltr' : 'rtl') : 'auto'} style={stableInlineStyle}/>;
   }
 
-  const showScoredAnswer = Boolean(outcome) && !showModelAnswer;
-  const scoredAnswer = showScoredAnswer ? learnerAnswerFor(field, value, outcome) : '';
-  const displayedAnswer = showScoredAnswer ? <AnswerReveal answer={scoredAnswer} inline={inline} outcome={outcome}/> : input;
+  const displayedAnswer = input;
   const hiddenFeedback = invalid && <span className="sr-only" id={feedbackId}>{outcome === 'unanswered' ? 'لسه ما كتبتش إجابة.' : <>الإجابة المقبولة: <bdi lang="es" dir="ltr">{expectedLabel(field)}</bdi></>}</span>;
 
   if (inline) return <span className={`workbook-inline-field${resultClass}`} data-result={outcome || undefined}>
     {displayedAnswer}
-    {!showScoredAnswer && !revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
+    {!revealInPlace && field.suffix && <span className="workbook-inline-suffix" lang="es" dir="ltr">{field.suffix}</span>}
     {showModelAnswer && modelAnswer && field.manual && <ModelFeedback answer={modelAnswer} inline/>}
     {hiddenFeedback}
   </span>;
@@ -258,7 +237,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
   return <div className={`workbook-field${resultClass}`} data-result={outcome || undefined}>
     {field.type !== 'checkbox' && <div className={`workbook-field-prompt${field.image ? ` has-image is-${imageKind}` : ''}`}>
       {fieldImage}
-      <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace || showScoredAnswer ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
+      <label className={`workbook-field-label${isSpanishText(field.prompt) ? ' spanish-field-label' : ''}`} htmlFor={field.type === 'radio' || revealInPlace ? undefined : id} lang={isSpanishText(field.prompt) ? 'es' : 'ar'} dir={isSpanishText(field.prompt) ? 'ltr' : 'rtl'}>{isSpanishText(field.prompt) ? field.prompt : <ArabicCopy text={field.prompt}/>}</label>
     </div>}
     {displayedAnswer}
     {showModelAnswer && modelAnswer && (field.manual || field.type === 'checkbox') && <ModelFeedback answer={modelAnswer}/>}
@@ -338,19 +317,24 @@ function ExerciseInteraction({ activityNumber, config, answers, fieldResult, onC
 }
 
 function AudioAndTranscript({ item }) {
+  const [activePanel, setActivePanel] = useState(null);
   if (!item.audio) return null;
-  const track = item.audio.match(/_(\d+)\.mp3$/u)?.[1];
+  const trackId = item.audio.match(/_(\d+)\.mp3$/u)?.[1] || '';
   const displayNumber = item.activityNumber || item.number;
-  const src = siteAsset(`/materials/books/${item.audioStage || 'A1.1'}/audio/${item.audio}`);
+  const track = {
+    id: trackId,
+    title: item.instruction,
+    variant: 'principal',
+    src: siteAsset(`/materials/books/${item.audioStage || 'A1.1'}/audio/${item.audio}`),
+  };
   const transcript = bookPracticeAudioTranscripts[item.audio];
   return <div className="workbook-listening-tools">
-    <div className="workbook-audio-player"><div><Headphones size={17}/><span>التسجيل الأصلي</span><b lang="es" dir="ltr">PISTA {track}</b></div>
-      <audio controls preload="none" src={src} aria-label={`التسجيل الأصلي للتمرين ${displayNumber}`}>المتصفح لا يدعم تشغيل الصوت.</audio>
-    </div>
-    {transcript && <details className="workbook-transcript"><summary><span><Captions size={16}/> التفريغ والترجمة العربية</span><ChevronDown size={16}/></summary>
-      <div className="workbook-transcript-labels"><span lang="es" dir="ltr">ESPAÑOL</span><span>المعنى بالعربي</span></div>
-      <div className="workbook-transcript-rows">{transcript.spanish.map((line, index) => <div className="workbook-transcript-row" key={`${item.audio}-${index}`}><p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{transcript.arabic[index]}</p></div>)}</div>
-    </details>}
+    <BookAudioPlayer track={track} activePanel={activePanel} onPanelChange={setActivePanel} hasTranscript={Boolean(transcript?.spanish?.length)} panelTypes={['transcript']}/>
+    {transcript && activePanel === 'transcript' && <section className="native-audio-transcript listening-tool-panel workbook-transcript-panel" aria-label={`تفريغ التسجيل ${trackId}`}>
+      <header className="transcript-panel-heading"><span lang="es" dir="ltr">TRANSCRIPCIÓN · PISTA {trackId}</span><b lang="ar" dir="rtl">التفريغ والترجمة العربية</b></header>
+      <div className="transcript-column-heads" dir="ltr"><span lang="es" dir="ltr">ESPAÑOL · النص الأصلي</span><span lang="ar" dir="rtl">العربية · الترجمة</span></div>
+      <div className="transcript-pair transcript-paired-rows" dir="ltr">{transcript.spanish.map((line, index) => <div className="transcript-row" key={`${item.audio}-${index}`}><p lang="es" dir="ltr">{line}</p><p lang="ar" dir="rtl">{transcript.arabic[index] || ''}</p></div>)}</div>
+    </section>}
   </div>;
 }
 
@@ -395,13 +379,13 @@ function ExerciseResult({ result, item }) {
   if (!result) return null;
   const displayNumber = item.activityNumber || item.number;
   const hasObjectiveFields = result.total > 0;
-  return <section className={`workbook-result-summary${result.incorrect ? ' has-errors' : ''}${!hasObjectiveFields ? ' self-review-only' : ''}`} aria-live="polite" aria-labelledby="workbook-result-title">
-    <div className="workbook-result-icon">{result.incorrect ? <CircleHelp size={21}/> : hasObjectiveFields ? <CheckCircle2 size={21}/> : <Lightbulb size={21}/>}</div>
-    <div className="workbook-result-copy"><h3 id="workbook-result-title">نتيجة التمرين {displayNumber}</h3>
-      {hasObjectiveFields ? <p>صحيح: <b className="result-correct">{result.correct}</b><span aria-hidden="true"> · </span>للمراجعة: <b className="result-incorrect">{result.incorrect}</b><span aria-hidden="true"> · </span>بدون إجابة: <b>{result.unanswered}</b></p> : <p>ده تمرين مفتوح؛ راجع إجابتك مع النموذج الظاهر في أماكنه.</p>}
-      {result.openActivities > 0 && <small>الإجابات الكتابية لا تُصحّح آليًا؛ راجعها بنفسك مع نموذج الإجابة داخل السؤال.</small>}
-    </div>
-  </section>;
+  const status = result.incorrect ? 'has-errors' : hasObjectiveFields ? 'is-correct' : 'self-review-only';
+  return <span className={`workbook-grade-feedback ${status}`} role="status" aria-label={`نتيجة التمرين ${displayNumber}`}>
+    {result.incorrect ? <CircleHelp size={15} aria-hidden="true"/> : hasObjectiveFields ? <CheckCircle2 size={15} aria-hidden="true"/> : <Lightbulb size={15} aria-hidden="true"/>}
+    <span className="workbook-grade-feedback-copy">
+      {hasObjectiveFields ? <>نتيجة {displayNumber}: صحيح {result.correct} · للمراجعة {result.incorrect} · بدون إجابة {result.unanswered}{result.openActivities > 0 ? ' · الكتابي للمراجعة الذاتية' : ''}</> : 'تمرين مفتوح؛ راجع إجابتك مع النموذج.'}
+    </span>
+  </span>;
 }
 
 function ExercisePicker({ unit, exercises, results, reviewed, onSelect }) {
@@ -526,10 +510,11 @@ function BookPracticePage() {
             <div className="workbook-column workbook-column-single">
               <ExerciseCard item={activeExercise} config={activeConfig} answers={answers} result={activeResult} shownSolution={shownSolutions.has(activeExercise.number)} reviewed={reviewed.has(activeExercise.number)} onChange={updateAnswer} onToggleSolution={toggleSolution} onMarkReviewed={markReviewed}/>
               <div className="workbook-page-actions single-exercise-actions">
-                <div className="workbook-page-action-note"><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></div>
+                <div className={`workbook-page-action-note${activeResult ? ' has-result' : ''}`} aria-live={activeResult ? 'polite' : undefined}>
+                  {activeResult ? <ExerciseResult result={activeResult} item={activeExercise}/> : <><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></>}
+                </div>
                 <button type="button" className="workbook-check-page" onClick={() => activeResult ? clearExerciseGrading(activeExercise) : gradeExercise(activeExercise)}>{activeResult ? <RotateCcw size={18}/> : <CheckCircle2 size={18}/>}{activeResult ? 'عدّل إجاباتك' : 'صحّح التمرين'}</button>
               </div>
-              {activeResult && <ExerciseResult result={activeResult} item={activeExercise}/>}
             </div>
           </div>
         </article>

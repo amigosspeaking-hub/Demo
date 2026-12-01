@@ -341,27 +341,16 @@
 .workbook-translation-pair .workbook-field{padding:4px;border:0;background:#fcfaf6}
 .workbook-translation-pair .workbook-field-label{font-size:8px}
 .workbook-translation-pair .workbook-text-input{min-height:29px;font-size:10px}
-.workbook-listening-tools{display:grid;gap:6px;margin-top:9px}
-.workbook-audio-player{display:grid;gap:7px;padding:8px 9px;border:1px solid #e7e8dc;border-radius:9px;background:#f8f9f2}
-.workbook-audio-player>div{display:flex;align-items:center;gap:6px;color:#596b52;font-size:10px;font-weight:800}
-.workbook-audio-player>div b{margin-inline-start:auto;padding:3px 6px;border-radius:6px;background:#e9edde;color:#627148;font:800 9px 'DM Sans',sans-serif}
-.workbook-audio-player audio{display:block;width:100%;height:36px;direction:ltr;accent-color:#718767}
-.workbook-transcript{overflow:hidden;border:1px solid #e9e5d8;border-radius:9px;background:#fff}
-.workbook-transcript>summary{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:36px;padding:7px 9px;color:#6c5843;font-size:10px;font-weight:800;cursor:pointer;list-style:none}
-.workbook-transcript>summary::-webkit-details-marker{display:none}
-.workbook-transcript>summary>span{display:flex;align-items:center;gap:6px}
-.workbook-transcript>summary>svg{flex:none;transition:transform .15s}
-.workbook-transcript[open]>summary{border-bottom:1px solid #eee9df;background:#fcfaf5}
-.workbook-transcript[open]>summary>svg{transform:rotate(180deg)}
-.workbook-transcript-labels,.workbook-transcript-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;direction:ltr}
-.workbook-transcript-labels{padding:6px 7px 3px}
-.workbook-transcript-labels>span{padding:4px 5px;border-radius:5px;background:#f4f0e6;color:#92724c;font-size:8px;font-weight:800}
-.workbook-transcript-labels>span:first-child{text-align:left}
-.workbook-transcript-labels>span:last-child{text-align:right}
-.workbook-transcript-rows{display:grid;gap:3px;padding:3px 7px 7px}
-.workbook-transcript-row>p{min-width:0;margin:0;padding:5px 6px;border:1px solid #f0ede5;border-radius:6px;background:#fff;color:#554944;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
-.workbook-transcript-row>p[lang="es"]{font-family:'DM Sans',sans-serif;text-align:left}
-.workbook-transcript-row>p[lang="ar"]{background:#fcfaf6;text-align:right}
+.workbook-listening-tools{display:grid;gap:9px;margin-top:12px;min-width:0}
+.workbook-listening-tools .book-audio-player{min-width:0;max-width:100%;margin:0;padding:13px;border-radius:14px}
+.workbook-listening-tools .book-audio-top{grid-template-columns:46px minmax(0,1fr) auto;gap:9px}
+.workbook-listening-tools .player-art{width:46px;height:46px}
+.workbook-listening-tools .player-track-copy>b{font-size:13px;line-height:1.5}
+.workbook-listening-tools .player-study-actions{margin-top:2px}
+.workbook-listening-tools .player-study-actions>div{grid-template-columns:minmax(0,1fr)}
+.workbook-transcript-panel{margin:0!important}
+.workbook-transcript-panel .transcript-row>p{font-size:12px}
+@media(max-width:480px){.workbook-listening-tools .book-audio-player{padding:10px}.workbook-listening-tools .book-audio-top{grid-template-columns:40px minmax(0,1fr) auto;gap:7px}.workbook-listening-tools .player-art{width:40px;height:40px}.workbook-transcript-panel .transcript-row>p{font-size:11px;padding:7px}}
 .workbook-result-summary{display:flex;align-items:flex-start;gap:11px;margin:0 16px 12px;padding:13px;border:1px solid #cbdcc4;border-radius:11px;background:linear-gradient(120deg,#f3f8ef,#fff)}
 .workbook-result-summary.has-errors{border-color:#e5cfb6;background:linear-gradient(120deg,#fff8ef,#fff)}
 .workbook-result-icon{display:grid;width:33px;height:33px;flex:none;place-items:center;border-radius:10px;background:#e3efde;color:#50724f}
@@ -403,9 +392,14 @@
 .workbook-show-page-answers{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:42px;padding:8px 11px;border:1px solid #d9c9ae;border-radius:9px;background:#fff8ec;color:#714b43;font-size:11px;font-weight:800;text-align:center;white-space:normal;transition:background .15s,transform .15s}
 .workbook-show-page-answers:hover{transform:translateY(-1px);border-color:#c5a776;background:#fff1d9}
 .workbook-show-page-answers[aria-pressed="true"]{border-color:#b7c9ae;background:#f0f7ec;color:#4c7048}
-.workbook-page-action-note{display:flex;align-items:flex-start;gap:6px;color:#817561;font-size:9px;line-height:1.55}
+.workbook-page-action-note{display:flex;align-items:center;gap:6px;height:38px;min-height:38px;max-height:38px;overflow:hidden;color:#817561;font-size:9px;line-height:1.55}
 .workbook-page-action-note svg{flex:none;margin-top:1px;color:#9a7950}
-.workbook-check-page{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 13px;border:1px solid #74444a;border-radius:9px;background:#74444a;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,transform .15s}
+.workbook-grade-feedback{display:flex;align-items:flex-start;gap:6px;min-width:0;width:100%;color:#56714f;font-size:inherit;font-weight:700;line-height:1.45}
+.workbook-grade-feedback.has-errors{color:#a24d3e}
+.workbook-grade-feedback.self-review-only{color:#856e47}
+.workbook-grade-feedback>svg{flex:none;margin-top:1px}
+.workbook-grade-feedback-copy{display:-webkit-box;min-width:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.workbook-check-page{display:flex;align-items:center;justify-content:center;gap:7px;min-width:160px;min-height:42px;padding:8px 13px;border:1px solid #74444a;border-radius:9px;background:#74444a;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,transform .15s}
 .workbook-check-page:hover{transform:translateY(-1px);background:#56343a}
 .workbook-bottom-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .workbook-bottom-navigation>span{color:#857867;font-size:10px;font-weight:700;white-space:nowrap}
@@ -509,10 +503,12 @@
 .workbook-result-summary.self-review-only{border-color:#e9dfcc;background:linear-gradient(120deg,#fffaf0,#fff)}
 @media(max-width:700px){.book-exercise-picker{gap:10px;padding:10px;border-radius:12px}.book-exercise-picker-heading{align-items:flex-start}.book-exercise-picker-heading h3{font-size:17px}.book-exercise-picker-heading p{font-size:10px}.book-exercise-picker-progress{min-width:72px;min-height:58px}.book-exercise-picker-progress>bdi{font-size:15px}.book-exercise-page-group{padding:8px}.book-exercise-choice-grid{grid-template-columns:minmax(0,1fr)}.book-exercise-choice{min-height:54px}.workbook-question-toolbar{font-size:9px}.book-workbook-page.single-exercise{border-radius:12px}.book-workbook-columns.single-column{padding:8px}.workbook-column-single>.workbook-exercise{padding:11px}.workbook-column-single .workbook-exercise-head{grid-template-columns:32px minmax(0,1fr) auto;gap:8px}.workbook-column-single .workbook-exercise-number{width:30px;height:30px;font-size:12px}.workbook-page-actions.single-exercise-actions{grid-template-columns:minmax(0,1fr);margin:8px 0 0;padding:9px}.workbook-answer-reveal{min-height:35px;padding:7px 9px;font-size:12px}.workbook-answer-reveal.is-inline{min-height:29px;font-size:10px}.workbook-model-feedback{font-size:9px}}
 
-/* After grading, make correctness unmistakable on every field layout. */
-.workbook-field.is-correct,.workbook-image-matching-grid>.workbook-field.is-correct,.workbook-icon-matching-grid>.workbook-field.is-correct{border:2px solid #2f7d3a;background:#e5f4e7;box-shadow:0 0 0 2px #2f7d3a26,inset 0 0 0 1px #fff}
-.workbook-field.is-incorrect,.workbook-image-matching-grid>.workbook-field.is-incorrect,.workbook-icon-matching-grid>.workbook-field.is-incorrect{border:2px solid #bd3434;background:#ffebe8;box-shadow:0 0 0 2px #bd343426,inset 0 0 0 1px #fff}
-.workbook-field.is-unanswered,.workbook-image-matching-grid>.workbook-field.is-unanswered,.workbook-icon-matching-grid>.workbook-field.is-unanswered{border:2px solid #b87b16;background:#fff6df;box-shadow:0 0 0 2px #b87b1622,inset 0 0 0 1px #fff}
+/* After grading, emphasize status with outlines that do not change any field dimensions. */
+.workbook-field.is-correct,.workbook-image-matching-grid>.workbook-field.is-correct,.workbook-icon-matching-grid>.workbook-field.is-correct{border:1px solid #2f7d3a;background:#e5f4e7;box-shadow:0 0 0 2px #2f7d3a30,inset 0 0 0 1px #fff}
+.workbook-field.is-incorrect,.workbook-image-matching-grid>.workbook-field.is-incorrect,.workbook-icon-matching-grid>.workbook-field.is-incorrect{border:1px solid #bd3434;background:#ffebe8;box-shadow:0 0 0 2px #bd343430,inset 0 0 0 1px #fff}
+.workbook-field.is-unanswered,.workbook-image-matching-grid>.workbook-field.is-unanswered,.workbook-icon-matching-grid>.workbook-field.is-unanswered{border:1px solid #b87b16;background:#fff6df;box-shadow:0 0 0 2px #b87b1630,inset 0 0 0 1px #fff}
+/* Radio rows intentionally omit the inner card border; keep that zero-width border after grading too. */
+.workbook-radio-row .workbook-field.is-correct,.workbook-radio-row .workbook-field.is-incorrect,.workbook-radio-row .workbook-field.is-unanswered{border:0}
 .workbook-field-status-mark.is-correct{border-color:#2f7d3a;background:#d7efdc;color:#205c2b}
 .workbook-field-status-mark.is-incorrect{border-color:#bd3434;background:#ffdbd7;color:#8e2020}
 .workbook-field-status-mark.is-unanswered{border-color:#b87b16;background:#ffedc1;color:#734a0b}
@@ -520,10 +516,13 @@
 .workbook-answer-reveal.is-incorrect{border:2px solid #bd3434;background:#ffdbd7;color:#8e2020;box-shadow:0 0 0 2px #bd34341f}
 .workbook-answer-reveal.is-unanswered{border:2px solid #b87b16;background:#ffedc1;color:#734a0b;box-shadow:0 0 0 2px #b87b161a}
 .workbook-field-status-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border:1px solid;border-radius:50%;vertical-align:middle}
-.workbook-field.is-correct .workbook-select,.workbook-field.is-correct .workbook-text-input,.workbook-field.is-correct .workbook-textarea{border:2px solid #388447;background:#f2fbf3;color:#205c2b;font-weight:700}
-.workbook-field.is-incorrect .workbook-select,.workbook-field.is-incorrect .workbook-text-input,.workbook-field.is-incorrect .workbook-textarea{border:2px solid #c13a36;background:#fff2f0;color:#8e2020;font-weight:700}
-.workbook-field.is-unanswered .workbook-select,.workbook-field.is-unanswered .workbook-text-input,.workbook-field.is-unanswered .workbook-textarea{border:2px solid #b87b16;background:#fffaed}
-.workbook-field.is-correct .workbook-radio-option:has(input:checked){border:2px solid #2f7d3a;background:#e2f3e5;color:#205c2b;box-shadow:inset 0 0 0 1px #b9ddbF}
-.workbook-field.is-incorrect .workbook-radio-option:has(input:checked):not(.model-answer),.workbook-field.is-incorrect .workbook-check-option.checked{border:2px solid #bd3434;background:#ffebe8;color:#8e2020;box-shadow:inset 0 0 0 1px #edbbb5}
+.workbook-field.is-correct .workbook-select,.workbook-field.is-correct .workbook-text-input,.workbook-field.is-correct .workbook-textarea{border:1px solid #388447;background:#f2fbf3;color:#205c2b;font-weight:700;box-shadow:0 0 0 2px #38844730}
+.workbook-field.is-incorrect .workbook-select,.workbook-field.is-incorrect .workbook-text-input,.workbook-field.is-incorrect .workbook-textarea{border:1px solid #c13a36;background:#fff2f0;color:#8e2020;font-weight:700;box-shadow:0 0 0 2px #c13a3630}
+.workbook-field.is-unanswered .workbook-select,.workbook-field.is-unanswered .workbook-text-input,.workbook-field.is-unanswered .workbook-textarea{border:1px solid #b87b16;background:#fffaed;box-shadow:0 0 0 2px #b87b1630}
+.workbook-field.is-correct .workbook-radio-option:has(input:checked){border:1px solid #2f7d3a;background:#e2f3e5;color:#205c2b;box-shadow:0 0 0 1px #2f7d3a35,inset 0 0 0 1px #b9ddbF}
+.workbook-field.is-incorrect .workbook-radio-option:has(input:checked):not(.model-answer),.workbook-field.is-incorrect .workbook-check-option.checked{border:1px solid #bd3434;background:#ffebe8;color:#8e2020;box-shadow:0 0 0 1px #bd343435,inset 0 0 0 1px #edbbb5}
+.workbook-inline-field.is-correct .workbook-select,.workbook-inline-field.is-correct .workbook-text-input{border:1px solid #388447;background:#f2fbf3;color:#205c2b;font-weight:700;box-shadow:0 0 0 2px #38844730}
+.workbook-inline-field.is-incorrect .workbook-select,.workbook-inline-field.is-incorrect .workbook-text-input{border:1px solid #c13a36;background:#fff2f0;color:#8e2020;font-weight:700;box-shadow:0 0 0 2px #c13a3630}
+.workbook-inline-field.is-unanswered .workbook-select,.workbook-inline-field.is-unanswered .workbook-text-input{border:1px solid #b87b16;background:#fffaed;box-shadow:0 0 0 2px #b87b1630}
 .workbook-inline-field .workbook-field-status-mark{width:16px;height:16px}
 @media(max-width:520px){.workbook-field-status-mark{width:18px;height:18px}}
