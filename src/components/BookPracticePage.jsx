@@ -158,8 +158,11 @@ function ModelFeedback({ answer, inline = false }) {
       </span>
       {notes.map((note, index) => <span className="workbook-model-note" key={`${index}-${note.text}`}><BilingualCopy text={note.text}/></span>)}
     </span> : segments.length > 1 ? <span className="workbook-model-content">
-      {parsed.map((segment, index) => <span className="workbook-model-line" key={`${index}-${segment.text}`}><BilingualCopy text={segment.text}/></span>)}
-    </span> : <span className="workbook-model-copy"><BilingualCopy text={answer}/></span>}
+      {parsed.map((segment, index) => {
+        const spanishOnly = isSpanishText(segment.text) && !/[\u0600-\u06ff]/u.test(segment.text);
+        return <span className={`workbook-model-line${spanishOnly ? ' is-spanish-answer' : ''}`} lang={spanishOnly ? 'es' : 'ar'} dir={spanishOnly ? 'ltr' : 'rtl'} key={`${index}-${segment.text}`}><BilingualCopy text={segment.text}/></span>;
+      })}
+    </span> : <span className={`workbook-model-copy${isSpanishText(answer) && !/[\u0600-\u06ff]/u.test(answer) ? ' is-spanish-answer' : ''}`} lang={isSpanishText(answer) && !/[\u0600-\u06ff]/u.test(answer) ? 'es' : 'ar'} dir={isSpanishText(answer) && !/[\u0600-\u06ff]/u.test(answer) ? 'ltr' : 'rtl'}><BilingualCopy text={answer}/></span>}
   </small>;
 }
 

@@ -382,6 +382,8 @@
 .workbook-model-feedback>.workbook-model-label{display:block;color:#496c48;font-weight:800}
 .workbook-model-feedback bdi{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .workbook-model-content,.workbook-model-copy{display:block;min-width:0}
+.workbook-model-copy.is-spanish-answer,.workbook-model-line.is-spanish-answer{direction:ltr;text-align:left;unicode-bidi:isolate}
+.workbook-model-copy.is-spanish-answer bdi,.workbook-model-line.is-spanish-answer bdi{direction:ltr;unicode-bidi:isolate}
 .workbook-model-content{display:grid;gap:5px}
 .workbook-model-line,.workbook-model-note{display:block;min-width:0;padding:5px 7px;border:1px solid #e0eadc;border-radius:5px;background:#fff}
 .workbook-model-pair-list{display:grid;gap:4px;min-width:0;direction:ltr}
