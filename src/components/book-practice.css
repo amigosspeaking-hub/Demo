@@ -302,7 +302,7 @@
 .workbook-word-class>span{color:#6b5143;font:700 11px 'DM Sans',sans-serif;text-align:left;overflow-wrap:anywhere}
 .workbook-word-class .workbook-select{min-height:29px;padding:4px 5px;font-size:9px}
 .workbook-table-wrap{max-width:100%;margin-top:9px;overflow-x:auto;border:1px solid #eadfc9;border-radius:9px}
-.workbook-answer-table{width:100%;min-width:440px;border-collapse:collapse;background:#fff;direction:ltr;unicode-bidi:isolate}
+.workbook-answer-table{width:100%;min-width:440px;border-collapse:collapse;background:#fff;direction:ltr;unicode-bidi:isolate;table-layout:fixed}
 .workbook-answer-table thead th{padding:8px 6px;background:#f1d58f;color:#503a32;font:800 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:center}
 .workbook-answer-table tbody th{min-width:115px;padding:6px 8px;background:#fff8e7;color:#55463e;font:600 10px 'DM Sans','IBM Plex Sans Arabic',sans-serif;text-align:left}
 .workbook-answer-table td{min-width:105px;padding:5px;border:1px solid #eee7d9;color:#564944;text-align:center;font:500 11px 'DM Sans',sans-serif}
@@ -398,7 +398,12 @@
 .workbook-grade-feedback.has-errors{color:#a24d3e}
 .workbook-grade-feedback.self-review-only{color:#856e47}
 .workbook-grade-feedback>svg{flex:none;margin-top:1px}
-.workbook-grade-feedback-copy{display:-webkit-box;min-width:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.workbook-grade-feedback-copy{display:-webkit-box;flex:1;min-width:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.workbook-grade-review{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;min-width:42px;min-height:27px;padding:3px 6px;border:1px solid #dfc9a7;border-radius:7px;background:#fffaf1;color:#75513f;font-size:9px;font-weight:800;white-space:nowrap;cursor:pointer}
+.workbook-grade-review:hover{border-color:#bd9d6d;background:#fff1d9}
+.workbook-grade-review[aria-pressed="true"]{border-color:#bfd2b8;background:#f0f7ec;color:#4e704a}
+.workbook-save-status{margin-inline-start:auto;padding:4px 7px;border:1px solid #dce8d6;border-radius:999px;background:#f4f9f1;color:#55734e;font-size:9px;font-weight:800;white-space:nowrap}
+.workbook-save-status.is-unavailable{border-color:#efd0c5;background:#fff3ef;color:#a24d3e}
 .workbook-check-page{display:flex;align-items:center;justify-content:center;gap:7px;min-width:160px;min-height:42px;padding:8px 13px;border:1px solid #74444a;border-radius:9px;background:#74444a;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;transition:background .15s,transform .15s}
 .workbook-check-page:hover{transform:translateY(-1px);background:#56343a}
 .workbook-bottom-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -508,7 +513,7 @@
 .workbook-field.is-incorrect,.workbook-image-matching-grid>.workbook-field.is-incorrect,.workbook-icon-matching-grid>.workbook-field.is-incorrect{border:1px solid #bd3434;background:#ffebe8;box-shadow:0 0 0 2px #bd343430,inset 0 0 0 1px #fff}
 .workbook-field.is-unanswered,.workbook-image-matching-grid>.workbook-field.is-unanswered,.workbook-icon-matching-grid>.workbook-field.is-unanswered{border:1px solid #b87b16;background:#fff6df;box-shadow:0 0 0 2px #b87b1630,inset 0 0 0 1px #fff}
 /* Radio rows intentionally omit the inner card border; keep that zero-width border after grading too. */
-.workbook-radio-row .workbook-field.is-correct,.workbook-radio-row .workbook-field.is-incorrect,.workbook-radio-row .workbook-field.is-unanswered{border:0}
+.workbook-radio-row .workbook-field.is-correct,.workbook-radio-row .workbook-field.is-incorrect,.workbook-radio-row .workbook-field.is-unanswered,.workbook-verb-pair .workbook-field.is-correct,.workbook-verb-pair .workbook-field.is-incorrect,.workbook-verb-pair .workbook-field.is-unanswered{border:0}
 .workbook-field-status-mark.is-correct{border-color:#2f7d3a;background:#d7efdc;color:#205c2b}
 .workbook-field-status-mark.is-incorrect{border-color:#bd3434;background:#ffdbd7;color:#8e2020}
 .workbook-field-status-mark.is-unanswered{border-color:#b87b16;background:#ffedc1;color:#734a0b}

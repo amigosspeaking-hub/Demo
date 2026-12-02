@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2,
   CircleHelp, Eye, EyeOff, Lightbulb, LockKeyhole, RotateCcw,
@@ -18,6 +18,41 @@ const workbookUnits = [
   { number: 2, title: 'Quiero aprender español', summary: 'اللغات وطرق تعلّم الإسبانية', status: 'متاحة', available: true, pages: '148–154' },
   { number: 3, title: '¿Dónde está Santiago?', summary: 'الأماكن والبلدان والطقس', status: 'متاحة', available: true, pages: '155–161' },
 ];
+
+const workbookProgressStorageKey = 'hola-book-practice-progress-v1';
+const availableWorkbookUnits = new Set(workbookUnits.filter(unit => unit.available).map(unit => unit.number));
+
+function isRecord(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function readWorkbookProgress() {
+  const emptyProgress = { selectedUnit: null, selectedExerciseNumber: null, answers: {}, exerciseResults: {}, shownSolutions: [], reviewed: [], hasSavedProgress: false };
+  if (typeof window === 'undefined') return emptyProgress;
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(workbookProgressStorageKey) || 'null');
+    if (!isRecord(parsed) || parsed.version !== 1) return emptyProgress;
+    const selectedUnit = availableWorkbookUnits.has(parsed.selectedUnit) ? parsed.selectedUnit : null;
+    const selectedExerciseNumber = selectedUnit && bookPracticeA11.some(item => item.number === parsed.selectedExerciseNumber && item.unitNumber === selectedUnit)
+      ? parsed.selectedExerciseNumber
+      : null;
+    const exerciseResults = isRecord(parsed.exerciseResults)
+      ? Object.fromEntries(Object.entries(parsed.exerciseResults).filter(([number, result]) => bookPracticeA11.some(item => item.number === Number(number)) && isRecord(result)))
+      : {};
+    const validNumbers = new Set(bookPracticeA11.map(item => item.number));
+    return {
+      selectedUnit,
+      selectedExerciseNumber,
+      answers: isRecord(parsed.answers) ? parsed.answers : {},
+      exerciseResults,
+      shownSolutions: Array.isArray(parsed.shownSolutions) ? parsed.shownSolutions.filter(number => validNumbers.has(number)) : [],
+      reviewed: Array.isArray(parsed.reviewed) ? parsed.reviewed.filter(number => validNumbers.has(number)) : [],
+      hasSavedProgress: true,
+    };
+  } catch {
+    return emptyProgress;
+  }
+}
 
 const arabicActivityHelp = {
   1: 'اكتب كلمة إسبانية تبدأ بالحرف نفسه؛ أي كلمة صحيحة تُقبل، مش لازم تحفظ أمثلة الحل.',
@@ -181,7 +216,7 @@ function WorkbookField({ activityNumber, field, answers, fieldResult, onChange, 
     const rect = inlineControlRef.current.getBoundingClientRect();
     if (rect.width && rect.height) inlineControlSize.current = { width: rect.width, height: rect.height };
   }, [field.type, inline, showModelAnswer, value]);
-  const stableInlineStyle = inline && revealInPlace && inlineControlSize.current
+  const stableInlineStyle = inline && (revealInPlace || Boolean(outcome)) && inlineControlSize.current
     ? { width: `${inlineControlSize.current.width}px`, height: `${inlineControlSize.current.height}px` }
     : undefined;
   const common = {
@@ -375,16 +410,18 @@ function ExerciseCard({ item, config, answers, result, shownSolution, reviewed, 
   </article>;
 }
 
-function ExerciseResult({ result, item }) {
+function ExerciseResult({ result, item, shownSolution, onToggleSolution }) {
   if (!result) return null;
   const displayNumber = item.activityNumber || item.number;
   const hasObjectiveFields = result.total > 0;
+  const hasMistakes = result.incorrect > 0 || result.unanswered > 0;
   const status = result.incorrect ? 'has-errors' : hasObjectiveFields ? 'is-correct' : 'self-review-only';
   return <span className={`workbook-grade-feedback ${status}`} role="status" aria-label={`نتيجة التمرين ${displayNumber}`}>
     {result.incorrect ? <CircleHelp size={15} aria-hidden="true"/> : hasObjectiveFields ? <CheckCircle2 size={15} aria-hidden="true"/> : <Lightbulb size={15} aria-hidden="true"/>}
     <span className="workbook-grade-feedback-copy">
       {hasObjectiveFields ? <>نتيجة {displayNumber}: صحيح {result.correct} · للمراجعة {result.incorrect} · بدون إجابة {result.unanswered}{result.openActivities > 0 ? ' · الكتابي للمراجعة الذاتية' : ''}</> : 'تمرين مفتوح؛ راجع إجابتك مع النموذج.'}
     </span>
+    {hasMistakes && <button type="button" className="workbook-grade-review" onClick={onToggleSolution} aria-pressed={shownSolution} aria-label={shownSolution ? 'إخفاء نموذج الإجابات' : 'عرض الإجابات الصحيحة ومراجعة الأخطاء'}>{shownSolution ? <EyeOff size={14}/> : <Eye size={14}/>}<span>{shownSolution ? 'إخفاء' : 'راجع'}</span></button>}
   </span>;
 }
 
@@ -419,12 +456,14 @@ function ExercisePicker({ unit, exercises, results, reviewed, onSelect }) {
 }
 
 function BookPracticePage() {
-  const [selectedUnit, setSelectedUnit] = useState(null);
-  const [selectedExerciseNumber, setSelectedExerciseNumber] = useState(null);
-  const [answers, setAnswers] = useState({});
-  const [exerciseResults, setExerciseResults] = useState({});
-  const [shownSolutions, setShownSolutions] = useState(() => new Set());
-  const [reviewed, setReviewed] = useState(() => new Set());
+  const [savedProgress] = useState(readWorkbookProgress);
+  const [selectedUnit, setSelectedUnit] = useState(savedProgress.selectedUnit);
+  const [selectedExerciseNumber, setSelectedExerciseNumber] = useState(savedProgress.selectedExerciseNumber);
+  const [answers, setAnswers] = useState(savedProgress.answers);
+  const [exerciseResults, setExerciseResults] = useState(savedProgress.exerciseResults);
+  const [shownSolutions, setShownSolutions] = useState(() => new Set(savedProgress.shownSolutions));
+  const [reviewed, setReviewed] = useState(() => new Set(savedProgress.reviewed));
+  const [saveState, setSaveState] = useState(savedProgress.hasSavedProgress ? 'saved' : 'ready');
   const exercises = useMemo(() => selectedUnit ? bookPracticeA11.filter(item => item.unitNumber === selectedUnit) : [], [selectedUnit]);
   const activeExercise = exercises.find(item => item.number === selectedExerciseNumber) || null;
   const activeIndex = activeExercise ? exercises.findIndex(item => item.number === activeExercise.number) : -1;
@@ -434,6 +473,24 @@ function BookPracticePage() {
   const answeredCount = activeExercise ? activeFields.filter(field => filled(answers[workbookAnswerKey(activeExercise.number, field.id)])).length : 0;
   const completedCount = exercises.filter(item => exerciseResults[item.number] || reviewed.has(item.number)).length;
   const selectedUnitDetails = workbookUnits.find(unit => unit.number === selectedUnit);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(workbookProgressStorageKey, JSON.stringify({
+        version: 1,
+        selectedUnit,
+        selectedExerciseNumber,
+        answers,
+        exerciseResults,
+        shownSolutions: [...shownSolutions],
+        reviewed: [...reviewed],
+      }));
+      setSaveState('saved');
+    } catch {
+      setSaveState('unavailable');
+    }
+  }, [selectedUnit, selectedExerciseNumber, answers, exerciseResults, shownSolutions, reviewed]);
 
   function updateAnswer(activityNumber, fieldId, value) {
     const key = workbookAnswerKey(activityNumber, fieldId);
@@ -454,7 +511,9 @@ function BookPracticePage() {
   }
 
   function toggleSolution(activityNumber) {
+    const isCurrentlyShown = shownSolutions.has(activityNumber);
     setShownSolutions(current => { const next = new Set(current); if (next.has(activityNumber)) next.delete(activityNumber); else next.add(activityNumber); return next; });
+    if (!isCurrentlyShown) setTimeout(() => document.querySelector('#workbook-exercise-top [data-result="incorrect"], #workbook-exercise-top [data-result="unanswered"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
   }
 
   function markReviewed(activityNumber) {
@@ -504,14 +563,14 @@ function BookPracticePage() {
           <span>تمرين <bdi dir="ltr">{activeIndex + 1} / {unitExercises.length}</bdi></span>
           <span>صفحة الكتاب <bdi dir="ltr">{activeExercise.page}</bdi></span>
         </nav>
-        <div className="book-workbook-page-position" aria-live="polite"><span>التمرين <bdi dir="ltr">{activeExercise.activityNumber || activeExercise.number}</bdi></span><span><bdi dir="ltr">{answeredCount} / {activeFields.length}</bdi> خانات مكتملة</span><span className="book-workbook-position-progress"><i style={{ width: `${activeFields.length ? answeredCount / activeFields.length * 100 : 0}%` }}/></span></div>
+        <div className="book-workbook-page-position" aria-live="polite"><span>التمرين <bdi dir="ltr">{activeExercise.activityNumber || activeExercise.number}</bdi></span><span><bdi dir="ltr">{answeredCount} / {activeFields.length}</bdi> خانات مكتملة</span><span className={`workbook-save-status${saveState === 'unavailable' ? ' is-unavailable' : ''}`} title={saveState === 'unavailable' ? 'تعذر حفظ التقدم على هذا الجهاز' : 'يُحفظ تقدمك تلقائيًا على هذا الجهاز'}>{saveState === 'unavailable' ? 'الحفظ غير متاح' : 'حفظ تلقائي'}</span><span className="book-workbook-position-progress"><i style={{ width: `${activeFields.length ? answeredCount / activeFields.length * 100 : 0}%` }}/></span></div>
         <article className="book-workbook-page single-exercise" id="workbook-exercise-top" aria-label={`التمرين ${activeExercise.activityNumber || activeExercise.number}`}>
           <div className="book-workbook-columns single-column">
             <div className="workbook-column workbook-column-single">
               <ExerciseCard item={activeExercise} config={activeConfig} answers={answers} result={activeResult} shownSolution={shownSolutions.has(activeExercise.number)} reviewed={reviewed.has(activeExercise.number)} onChange={updateAnswer} onToggleSolution={toggleSolution} onMarkReviewed={markReviewed}/>
               <div className="workbook-page-actions single-exercise-actions">
                 <div className={`workbook-page-action-note${activeResult ? ' has-result' : ''}`} aria-live={activeResult ? 'polite' : undefined}>
-                  {activeResult ? <ExerciseResult result={activeResult} item={activeExercise}/> : <><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></>}
+                  {activeResult ? <ExerciseResult result={activeResult} item={activeExercise} shownSolution={shownSolutions.has(activeExercise.number)} onToggleSolution={() => toggleSolution(activeExercise.number)}/> : <><Check size={15}/><span>صحّح إجابات هذا التمرين فقط؛ التمارين الأخرى لا تظهر هنا.</span></>}
                 </div>
                 <button type="button" className="workbook-check-page" onClick={() => activeResult ? clearExerciseGrading(activeExercise) : gradeExercise(activeExercise)}>{activeResult ? <RotateCcw size={18}/> : <CheckCircle2 size={18}/>}{activeResult ? 'عدّل إجاباتك' : 'صحّح التمرين'}</button>
               </div>
