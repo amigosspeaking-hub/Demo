@@ -344,6 +344,50 @@ function ExerciseInteraction({ activityNumber, config, answers, fieldResult, onC
     <b>{pair.prompt}</b><div>{pair.parts.map(part => renderField(part))}</div>
   </article>)}</div>;
 
+  if (config.layout === 'column-writing') return <div className="workbook-column-writing-exercise">
+    <section className="workbook-match-columns" aria-label="أفعال وتعبيرات كوّن منها أكبر عدد ممكن من التركيبات" lang="es" dir="ltr">
+      {[config.columns.left, config.columns.right].map((column, columnIndex) => <div className="workbook-match-column" key={columnIndex}>
+        <h4 lang="ar" dir="rtl">{columnIndex === 0 ? 'أفعال' : 'تعبيرات'}</h4>
+        <ol>{column.map((phrase, index) => <li key={`${columnIndex}-${index}`}><span lang="es" dir="ltr">{phrase}</span></li>)}</ol>
+      </div>)}
+    </section>
+    <section className="workbook-column-writing-answer" aria-label="اكتب التركيبات الممكنة">
+      <header><b>كوّن أكبر عدد من التركيبات واكتبها</b><span lang="es" dir="ltr">Forma todas las combinaciones posibles</span></header>
+      <div>{fields.map(field => renderField(field))}</div>
+    </section>
+  </div>;
+
+  if (config.layout === 'column-matching') return <div className="workbook-column-match-exercise">
+    <section className="workbook-match-columns" aria-label="عناصر العمودين التي ستوصل بينها" lang="es" dir="ltr">
+      {[config.columns.left, config.columns.right].map((column, columnIndex) => <div className="workbook-match-column" key={columnIndex}>
+        <h4 lang="ar" dir="rtl">{columnIndex === 0 ? 'العمود الأول' : 'العمود الثاني'}</h4>
+        <ol>{column.map((phrase, index) => <li key={`${columnIndex}-${index}`}><span lang="es" dir="ltr">{phrase}</span></li>)}</ol>
+      </div>)}
+    </section>
+    <section className="workbook-column-match-answers" aria-label="اختر المطابقات الصحيحة">
+      <header><b>وصّل العناصر لتكوين تعبيرات</b><span lang="es" dir="ltr">Relaciona las dos columnas</span></header>
+      <div>{fields.map(field => renderField(field))}</div>
+    </section>
+  </div>;
+
+  if (config.layout === 'because-para-columns') return <div className="workbook-reason-exercise">
+    <section className="workbook-reason-columns" aria-label="عنصر من كل عمود لتكوين جملة" lang="es" dir="ltr">
+      <div className="workbook-reason-column">
+        <h4 lang="ar" dir="rtl">بداية الجملة</h4>
+        <ol>{config.columns.left.map((phrase, index) => <li key={`left-${index}`}><span lang="es" dir="ltr">{phrase}</span></li>)}</ol>
+      </div>
+      <div className="workbook-reason-connectors" aria-label="para أو porque" lang="es" dir="ltr"><b>para</b><span>o</span><b>porque</b></div>
+      <div className="workbook-reason-column">
+        <h4 lang="ar" dir="rtl">سبب أو هدف</h4>
+        <ol>{config.columns.right.map((phrase, index) => <li key={`right-${index}`}><span lang="es" dir="ltr">{phrase}</span></li>)}</ol>
+      </div>
+    </section>
+    <section className="workbook-reason-answers" aria-label="اكتب الجمل بعد توصيل عناصر العمودين">
+      <header><b>بعد ما توصل العناصر، اكتب الجمل الست</b><span lang="es" dir="ltr">Escribe las frases completas</span></header>
+      <div className="workbook-reason-answer-grid">{fields.map(field => renderField(field))}</div>
+    </section>
+  </div>;
+
   if (config.layout === 'image-matching-grid' || config.layout === 'icon-matching-grid') return <div className={`workbook-${config.layout}`}>{fields.map(field => renderField(field))}</div>;
   if (config.layout === 'matching') return <div className="workbook-matching-list">{fields.map(field => renderField(field))}</div>;
   if (config.layout === 'sequence-list') return <div className="workbook-sequence-list">{fields.map(field => renderField(field))}</div>;

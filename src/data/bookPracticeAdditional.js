@@ -157,15 +157,31 @@ export const additionalWorkbookInteractions = {
     { label: 'c', parts: ['Quiero salir ', blank('c1'), ' cenar y después ir ', blank('c2'), ' la discoteca.'] }, { label: 'd', parts: ['Quiero aprender ', blank('d'), ' otro idioma.'] },
     { label: 'e', parts: ['Mercedes y yo queremos ir ', blank('e'), ' concierto de Rosalía.'] }, { label: 'f', parts: ['Eduardo y yo queremos ir ', blank('f'), ' excursión.'] },
   ] },
-  34: { layout: 'open-fields', fields: [open('combinations', 'اكتب التركيبات الممكنة', 'ver una película; ver la televisión; ver series; escuchar la radio; escuchar música; leer una novela; leer un libro; escribir un diario; practicar con nativos; practicar la pronunciación; hacer un intercambio; hacer ejercicios; hacer un curso de español', { rows: 5 })] },
+  34: {
+    layout: 'column-writing',
+    showStimulus: false,
+    columns: {
+      left: ['ver', 'escuchar', 'leer', 'escribir', 'practicar', 'hacer'],
+      right: ['una novela', 'un intercambio', 'la radio', 'un libro', 'un diario', 'con nativos', 'música', 'series', 'una película', 'la pronunciación', 'un curso de español', 'ejercicios', 'la televisión'],
+    },
+    fields: [open('combinations', 'اكتب التركيبات الممكنة', 'ver una película; ver la televisión; ver series; escuchar la radio; escuchar música; leer una novela; leer un libro; escribir un diario; practicar con nativos; practicar la pronunciación; hacer un intercambio; hacer ejercicios; hacer un curso de español', { placeholder: 'مثال: ver una película · escuchar música…', rows: 5 })],
+  },
   35: { layout: 'sequence-list', fields: [
     text('territory', 'lengua hablada en todo el territorio', 'castellano'), text('basque', 'País Vasco y Navarra', 'euskera'), text('catalan', 'Cataluña, Valencia y Baleares', 'catalán'), text('aranese', 'una comarca de Lérida', 'aranés'), text('galician', 'Galicia', 'gallego'),
     text('romance-1', 'primera lengua románica', 'castellano'), text('romance-2', 'segunda lengua románica', 'catalán'), text('romance-3', 'tercera lengua románica', 'gallego'), text('origin', 'lengua cuyo origen no está claro', 'euskera'),
   ] },
   36: { layout: 'open-fields', fields: ['ruso', 'italiano', 'checo', 'chino', 'portugués'].map((answer, index) => text(String.fromCharCode(97 + index), `${String.fromCharCode(97 + index)} · اسم اللغة`, answer, { accepted: index === 4 ? ['portugués', 'lengua portuguesa'] : [answer] })) },
-  37: { layout: 'matching', fields: [
-    ['a', 'a · aprender', 'árabe'], ['b', 'b · leer', 'el periódico'], ['c', 'c · hacer', 'muchas fotos'], ['d', 'd · visitar', 'los museos de la ciudad'], ['e', 'e · aprender a', 'cocinar platos hispanos'], ['f', 'f · hablar con', 'hispanohablantes'], ['g', 'g · escuchar', 'un pódcast'],
-  ].map(([id, prompt, answer]) => select(id, prompt, answer, collocationOptions)) },
+  37: {
+    layout: 'column-matching',
+    showStimulus: false,
+    columns: {
+      left: ['aprender', 'leer', 'hacer', 'visitar', 'aprender a', 'hablar con', 'escuchar'],
+      right: ['muchas fotos', 'hispanohablantes', 'un pódcast', 'árabe', 'el periódico', 'cocinar platos hispanos', 'los museos de la ciudad'],
+    },
+    fields: [
+      ['a', 'a · aprender', 'árabe'], ['b', 'b · leer', 'el periódico'], ['c', 'c · hacer', 'muchas fotos'], ['d', 'd · visitar', 'los museos de la ciudad'], ['e', 'e · aprender a', 'cocinar platos hispanos'], ['f', 'f · hablar con', 'hispanohablantes'], ['g', 'g · escuchar', 'un pódcast'],
+    ].map(([id, prompt, answer]) => select(id, prompt, answer, collocationOptions)),
+  },
   38: { layout: 'open-fields', fields: [open('sentences', 'Escribe siete frases', 'Aprendo árabe. Leo el periódico. Hago muchas fotos. Visito los museos de la ciudad. Aprendo a cocinar platos hispanos. Hablo con hispanohablantes. Escucho un pódcast.', { rows: 5 })] },
   39: { layout: 'sequence-list', fields: u2Articles.map(([word, article], index) => text(`article-${index + 1}`, `${String.fromCharCode(97 + index)} · ${word}`, article)) },
   40: { layout: 'open-fields', fields: declensionWords.flatMap(([word, article, plural], index) => [text(`${index + 1}-singular`, `${word} · singular con artículo`, `${article} ${word}`), text(`${index + 1}-plural`, `${word} · plural con artículo`, plural)]) },
@@ -222,7 +238,29 @@ export const additionalWorkbookInteractions = {
     { parts: [blank('read'), ' muchos libros en español y ', blank('watch'), ' series y películas en español, pero quiero ', blank('make'), ' un intercambio con un nativo para hablar mejor.'] },
   ] },
   53: { layout: 'open-fields', fields: ['Valencia', 'España', 'clase', 'casa'].map((id, index) => open(id, `pregunta ${String.fromCharCode(97 + index)}`, ['¿Por qué quieres ir a Valencia?', '¿Por qué quieres trabajar en España?', '¿Qué haces en clase?', '¿Qué haces para aprender español en casa?'][index], { placeholder: 'اكتب السؤال المناسب بالإسباني…', rows: 2 })) },
-  54: { layout: 'open-fields', fields: ['learn', 'live', 'museum', 'cinema', 'Cuba', 'concerts'].map((id, index) => open(id, `combinación ${index + 1}`, ['Quiero aprender español para hablar con mis amigos de México.', 'Quiero vivir con una familia española para practicar español en casa.', 'Quiero visitar el Museo del Prado para ver los cuadros de Goya.', 'Quiero ir al cine porque quiero ver películas españolas.', 'Quiero ir a Cuba para visitar La Habana.', 'Quiero ir a conciertos porque quiero conocer grupos españoles.'][index], { placeholder: 'اكتب الجملة باستخدام porque أو para…', rows: 2 })) },
+  54: {
+    layout: 'because-para-columns',
+    showStimulus: false,
+    columns: {
+      left: [
+        'Quiero aprender español',
+        'Quiero vivir con una familia española',
+        'Quiero visitar el Museo del Prado',
+        'Quiero ir al cine',
+        'Quiero ir a Cuba',
+        'Quiero ir a conciertos',
+      ],
+      right: [
+        'ver películas españolas',
+        'quiero ver los cuadros de Goya',
+        'hablar con mis amigos de México',
+        'practicar español en casa',
+        'quiero conocer grupos españoles',
+        'visitar La Habana',
+      ],
+    },
+    fields: ['learn', 'live', 'museum', 'cinema', 'Cuba', 'concerts'].map((id, index) => open(id, `جملة ${index + 1}`, ['Quiero aprender español para hablar con mis amigos de México.', 'Quiero vivir con una familia española para practicar español en casa.', 'Quiero visitar el Museo del Prado para ver los cuadros de Goya.', 'Quiero ir al cine porque quiero ver películas españolas.', 'Quiero ir a Cuba para visitar La Habana.', 'Quiero ir a conciertos porque quiero conocer grupos españoles.'][index], { placeholder: 'اكتب الجملة كاملة باستخدام para أو porque…', rows: 2 })),
+  },
   55: { layout: 'open-fields', fields: [open('reasons', 'اكتب عن مدينة أو بلد تريد زيارته', 'Quiero visitar Roma por la comida y los monumentos.', { rows: 3 })] },
   56: { layout: 'open-fields', fields: [open('ad', 'اكتب إعلانك', 'Hola, me llamo Omar, soy egipcio, tengo 25 años y soy estudiante. Hablo árabe e inglés y estudio español para viajar por España. Quiero hacer un intercambio para practicar el idioma y hablar con nativos. ¡Hasta pronto!', { rows: 5 })] },
 
