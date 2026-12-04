@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2,
+  ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown,
   CircleHelp, Eye, EyeOff, Lightbulb, LockKeyhole, RotateCcw,
 } from 'lucide-react';
 import { bookPracticeA11 } from '../data/bookPracticeA11.js';
@@ -381,15 +381,21 @@ function ExerciseCard({ item, config, answers, result, shownSolution, reviewed, 
   const hasResult = Boolean(result);
   const hasWrittenModelAnswers = (config.fields || []).some(field => field.manual && field.type === 'textarea' && field.modelAnswer);
   const solutionLabel = shownSolution ? 'إخفاء النموذج' : hasWrittenModelAnswers ? 'إظهار النموذج تحت إجابتك' : 'إظهار الإجابات في مكانها';
+  const [sourcePageOpen, setSourcePageOpen] = useState(false);
   const sourceImage = siteImage(siteAsset(`/materials/books/A1.1/pages/p${String(item.page).padStart(3, '0')}.webp`));
+  const sourcePageId = `workbook-source-page-${item.number}`;
   const solutionId = `workbook-solution-${item.number}`;
 
   return <article className={`workbook-exercise${hasResult ? ' has-result' : ''}${incorrectHere ? ' has-errors' : ''}`}>
     <header className="workbook-exercise-head">
       <span className="workbook-exercise-number" lang="es" dir="ltr">{String(displayNumber).padStart(2, '0')}</span>
       <div><span className="workbook-exercise-topic">{item.topic}</span><h3>{item.title}</h3></div>
-      <a className="workbook-page-reference" href={sourceImage} target="_blank" rel="noreferrer" aria-label={`فتح صورة صفحة ${item.page} من الكتاب`}>ص. {item.page}</a>
+      <button type="button" className="workbook-source-page-toggle" aria-expanded={sourcePageOpen} aria-controls={sourcePageId} onClick={() => setSourcePageOpen(open => !open)}><BookOpen size={14}/><span>صفحة {item.page}</span><ChevronDown size={14} aria-hidden="true"/></button>
     </header>
+    {sourcePageOpen && <figure className="workbook-source-page" id={sourcePageId}>
+      <figcaption><BookOpen size={14}/> الصفحة الأصلية من الكتاب · ص. {item.page}</figcaption>
+      <img src={sourceImage} alt={`الصفحة الأصلية ${item.page} من كتاب Aula internacional Plus 1`} loading="lazy"/>
+    </figure>}
     <p className="workbook-instruction" lang="es" dir="ltr">{item.instruction}</p>
     <p className="workbook-arabic-help" lang="ar" dir="rtl"><ArabicCopy text={item.help || arabicActivityHelp[displayNumber]}/></p>
     {config.showStimulus !== false && <ExerciseStimulus item={item}/>}
