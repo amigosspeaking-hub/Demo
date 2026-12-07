@@ -6,8 +6,11 @@ const ENUMERATED_START = /^(?:\d+|[a-j])\.\s+\S/u;
 /** Convert imported transcript formatting into spoken turns / list items. */
 export function transcriptSegments(text = '', file = '') {
   const lines = text.split(/\r?\n/u).map(line => line.trim().replace(ACTIVITY_LABEL, '').trim()).filter(Boolean);
-  const phraseLists = new Set(['auint_plus_1_02.mp3', 'auint_plus_1_03.mp3', 'auint_plus_1_14.mp3', 'auint_plus_1_32.mp3']);
+  const phraseLists = new Set(['auint_plus_1_02.mp3', 'auint_plus_1_03.mp3', 'auint_plus_1_03_alt.mp3', 'auint_plus_1_14.mp3', 'auint_plus_1_32.mp3']);
   if (phraseLists.has(file)) return lines.filter(line => !SECTION_NUMBER.test(line));
+  if (file === 'auint_plus_1_16_alt.mp3') {
+    return [...text.matchAll(/(?:^|\s)(?:A:\s*)?\d+\.\s*([\s\S]*?)(?=(?:\s+(?:A:\s*)?\d+\.\s)|$)/gu)].map(match => match[1].trim()).filter(Boolean);
+  }
   if (file === 'auint_plus_1_20.mp3') {
     return [...text.matchAll(/(?:^|\s)([a-f])\.\s*([\s\S]*?)(?=(?:\s+[a-f]\.\s)|$)/gmu)].map(match => match[2].trim().replace(ACTIVITY_LABEL, '').trim()).filter(Boolean);
   }

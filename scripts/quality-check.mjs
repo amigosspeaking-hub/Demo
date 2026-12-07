@@ -13,6 +13,7 @@ import { additionalWorkbookExercises, additionalWorkbookInteractions } from '../
 import { bookPracticeAudioTranscripts } from '../src/data/bookPracticeAudioTranscripts.js';
 import { bookPracticeInteractions, bookPracticePages, checkWorkbookAnswer, scoreWorkbookPage, workbookAnswerKey } from '../src/data/bookPracticeInteractions.js';
 import { listeningArabicTranscripts } from '../src/data/listeningArabic.js';
+import { listeningAlternativeTranscripts } from '../src/data/listeningAlternativeTranscripts.js';
 import { isSpanishText, transcriptSegments } from '../src/data/listeningTranscriptUtils.js';
 import { buildListeningItems, transcriptText } from '../src/data/listening.js';
 import * as grammarGuides from '../src/data/grammar.js';
@@ -58,6 +59,29 @@ for (const original of originalAudioTracks) {
   check(translatedSegments.every((line) => /[\u0600-\u06ff]/u.test(line)), `${file}: every translated turn must contain Arabic, not a section number or untranslated Spanish-only placeholder`);
 }
 check(Object.keys(listeningArabicTranscripts).every((file) => originalAudioTracks.some((track) => track.file === file)), 'Arabic transcript data must not contain orphaned audio entries');
+const a1BookTracks = Object.entries(courseBookMaterials).filter(([lessonId]) => lessonId.startsWith('A1-')).flatMap(([, material]) => material.tracks);
+const a1AlternativeFiles = a1BookTracks.filter((track) => track.variant === 'alternativa').map((track) => track.src.split('/').at(-1));
+const originalTracksByFile = new Map(originalAudioTracks.map((track) => [track.file, track]));
+check(a1BookTracks.length === 42 && a1AlternativeFiles.length === 10, 'The full A1 book listening scope must include all 42 tracks, including the 10 alternatives');
+check(new Set(a1AlternativeFiles).size === a1AlternativeFiles.length && Object.keys(listeningAlternativeTranscripts).length === a1AlternativeFiles.length && a1AlternativeFiles.every((file) => listeningAlternativeTranscripts[file]), 'Every A1 alternative must have exactly one transcript record, with no duplicate or orphan alternatives');
+check(Object.keys(listeningAlternativeTranscripts).every((file) => /^auint_plus_1_/u.test(file) && a1AlternativeFiles.includes(file)), 'Alternative transcript data must remain limited to documented A1 tracks');
+for (const track of a1BookTracks) {
+  const file = track.src.split('/').at(-1);
+  const source = originalTracksByFile.get(file) || (listeningAlternativeTranscripts[file] ? { file, ...listeningAlternativeTranscripts[file] } : null);
+  const arabic = listeningArabicTranscripts[file] || listeningAlternativeTranscripts[file]?.translation || '';
+  check(Boolean(source?.es && arabic), `${file}: A1 source transcript and Arabic translation must both be available`);
+  const sourceSegments = transcriptSegments(source?.es || '', file);
+  const translatedSegments = arabic.split('\n').filter(Boolean);
+  check(sourceSegments.length > 0 && translatedSegments.length === sourceSegments.length, `${file}: every A1 spoken turn / phrase must have one aligned Arabic translation`);
+  check(translatedSegments.every((line) => /[\u0600-\u06ff]/u.test(line)), `${file}: every A1 translated segment must contain Arabic`);
+  const audioNumber = Number(file.match(/auint_plus_1_(\d+)/u)?.[1]);
+  const readerStage = audioNumber <= 12 ? 'A1.1' : audioNumber <= 21 ? 'A1.2' : 'A1.3';
+  const readerHtml = await readFile(path.join(root, 'public/materials/readers', readerStage, 'index.html'), 'utf8');
+  const readerTable = readerHtml.match(/const TRD = (\{[\s\S]*?\});\n/u);
+  check(Boolean(readerTable), `${readerStage}: local reader must expose its verified transcript table`);
+  const readerTranscripts = JSON.parse(readerTable[1]);
+  check(readerTranscripts[file]?.es === source.es, `${file}: imported Spanish text must exactly match its local reader source`);
+}
 const a11File = 'auint_plus_1_11.mp3';
 const a11Cues = timedTranscriptCues[a11File] || [];
 const a11SpanishLines = transcriptSegments(originalAudioTracks.find((track) => track.file === a11File)?.es || '', a11File);
@@ -311,7 +335,9 @@ check(appSource.includes('alt={`صفحة ${page.page} من كتاب ${material.b
 check(arcadeRunSource.includes('buildChoiceDeck(roundBank.filter') && arcadeRunSource.includes('shuffled(item.trim().split(/\\s+/u))'), 'Arcade multiple-choice and sentence-order games must both randomize answer/tile order');
 check(appSource.includes('<BidiText>{sourceQuiz.prompt}</BidiText>') && appSource.includes('<BidiText>{item.prompt}</BidiText>') && appSource.includes('<BidiText>{item.correct}</BidiText>'), 'Every original quiz flow must apply the same language-isolated rendering to Spanish prompts and answer choices');
 check(!appSource.includes('الإسباني والعربي سطرًا بسطر'), 'Transcript UI must omit the removed redundant heading');
-check(appSource.includes('nativeListeningTrackForLesson') && appSource.includes("transcriptSegments(originalTrack?.es || ''") && appSource.includes('listeningArabicTranscripts[originalTrack?.file]'), 'Original recording transcript and complete Arabic translation must come from imported reader data');
+check(appSource.includes('nativeListeningTrackForLesson') && appSource.includes("transcriptSegments(originalTrack?.es || ''") && appSource.includes('arabicTranscriptFor(originalTrack?.file)'), 'Original and alternative recording transcripts must resolve by their documented filename and align to a full Arabic translation');
+const nativeTranscriptResolver = appSource.slice(appSource.indexOf('function nativeListeningTrackForLesson('), appSource.indexOf('function BidiText('));
+check(nativeTranscriptResolver.includes('listeningAlternativeTranscripts[filename]') && nativeTranscriptResolver.includes('listeningAlternativeTranscripts[file]?.translation') && appSource.includes('hasSummary={Boolean(sourceTrack?.ar)}'), 'Alternative transcript fallback must enable translations without mistaking them for audio summaries');
 check(appSource.includes('onClick={() => onSaveWord(current.es)}'), 'Saving a lesson word must update the shared vocabulary list');
 check(appSource.includes('<BookAudioPlayer key={track.src} track={track}/>') || appSource.includes('<BookAudioPlayer key={track.src} track={track} activePanel={activePanel}'), 'Listening playback must use the local book audio file');
 const audioPlayerSource = bookAudioPlayerSource;
@@ -326,8 +352,8 @@ check(appSource.includes('className="speaking-lesson-picker"') && appSource.incl
 check(lessonLibrary['A1-3'].heading.includes('¿Dónde está Santiago?') && lessonPickerSource.includes('lang="es" dir="ltr"'), 'Spanish question titles must preserve the inverted opening question mark and render left-to-right in lesson menus');
 check(!listeningPlayerStationSource.includes('تسجيلات محلية أصلية') && !listeningPlayerStationSource.includes('من صوت الكتاب') && listeningPlayerStationSource.includes('من صوتيات الكتاب') && !appSource.includes('التسجيل من ملفات الكتاب الأصلية. لا يتوفر له تفريغ أو بنك أسئلة رقمي موثّق'), 'Listening station must use the revised source wording and omit the removed availability disclaimer');
 check(listeningPlayerStationSource.includes('transcript-paired-rows') && listeningPlayerStationSource.includes('<p lang="es" dir="ltr"><TranscriptCueText') && listeningPlayerStationSource.includes('<p lang="ar" dir="rtl"><TranscriptCueText') && listeningPlayerStationSource.includes('arabicTranscriptLines[index]') && listeningPlayerStationSource.includes('العربية · الترجمة الكاملة') && !listeningPlayerStationSource.includes('transcript-key-pairs'), 'Each Spanish spoken turn must sit beside its full Arabic translation in the same two-cell row');
-check(listeningPlayerStationSource.includes('transcriptSegments(sourceTrack?.es') && listeningPlayerStationSource.includes('listeningArabicTranscripts[sourceTrack?.file]') && listeningPlayerStationSource.includes('hasLineAlignedTranslation'), 'Full transcript must be normalized, looked up by audio filename, and rendered only when every turn aligns');
-check(listeningPlayerStationSource.includes('hasTranscript={Boolean(sourceTrack?.es && listeningArabicTranscripts[sourceTrack.file])}'), 'Transcript action must be enabled only when the complete Arabic translation exists');
+check(listeningPlayerStationSource.includes('transcriptSegments(sourceTrack?.es') && listeningPlayerStationSource.includes('arabicTranscriptFor(sourceTrack?.file)') && listeningPlayerStationSource.includes('hasLineAlignedTranslation'), 'Full transcript must be normalized, looked up by audio filename, and rendered only when every turn aligns');
+check(listeningPlayerStationSource.includes('hasTranscript={Boolean(sourceTrack?.es && arabicTranscriptFor(sourceTrack.file))}'), 'Transcript action must be enabled only when the complete Arabic translation exists');
 check(audioPlayerSource.includes('hasSummary') && audioPlayerSource.includes('الملخص بالعربي') && listeningPlayerStationSource.includes("activePanel === 'summary'"), 'Arabic summary must open from its own dedicated player button, separate from the transcript');
 check(appSource.includes('src={question.audio}') && appSource.includes('nativeQuestionsForLesson(lesson.id).filter(item => item.listening && item.audio)'), 'Listening game must play an available source-book track and exclude questions without playable audio');
 check(appSource.includes('audio: materialTrack?.src || stageAudio') && appSource.includes('siteAsset(`/materials/books/${stageId}/audio/${sourceTrack.file}`)'), 'Listening-game audio must resolve the exact source file under both root and GitHub project-site paths');

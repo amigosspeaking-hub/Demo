@@ -13,6 +13,7 @@ import { normalizeStudyStats, recordActiveSeconds, currentDailyStreak, formatStu
 import { courseBookMaterials as sourceCourseBookMaterials } from './data/courseMaterials.js';
 import { siteAsset, siteBuildId, siteImage } from './data/siteAssets.js';
 import { listeningArabicTranscripts } from './data/listeningArabic.js';
+import { listeningAlternativeTranscripts } from './data/listeningAlternativeTranscripts.js';
 import { arcadeScoring, buildChoiceDeck, shuffleMatchColumn } from './data/arcadeEngine.js';
 import { drawUniqueQuestions } from './data/examQuestions.js';
 import { isSpanishText, transcriptSegments } from './data/listeningTranscriptUtils.js';
@@ -856,7 +857,11 @@ function nativeListeningTrackForLesson(id, track) {
   const stage = bookActivities.stages?.[course];
   if (!stage || !track?.src) return null;
   const filename = track.src.split('/').pop();
-  return stage.listen.tracks.find(item => item.file === filename) || null;
+  return stage.listen.tracks.find(item => item.file === filename)
+    || (listeningAlternativeTranscripts[filename] ? { file: filename, ...listeningAlternativeTranscripts[filename] } : null);
+}
+function arabicTranscriptFor(file) {
+  return listeningArabicTranscripts[file] || listeningAlternativeTranscripts[file]?.translation || '';
 }
 function BidiText({ children, className = '' }) {
   const text = String(children ?? '');
@@ -914,12 +919,13 @@ function OriginalListeningStation({ lessonId }) {
   const track = material.tracks[trackIndex] || material.tracks[0];
   const sourceTrack = nativeListeningTrackForLesson(lessonId, track);
   const spanishTranscriptLines = transcriptSegments(sourceTrack?.es || '', sourceTrack?.file || '');
-  const arabicTranscriptLines = listeningArabicTranscripts[sourceTrack?.file]?.split('\n') || [];
-  const hasLineAlignedTranslation = Boolean(listeningArabicTranscripts[sourceTrack?.file] && spanishTranscriptLines.length > 0 && spanishTranscriptLines.length === arabicTranscriptLines.length);
+  const arabicTranscript = arabicTranscriptFor(sourceTrack?.file);
+  const arabicTranscriptLines = arabicTranscript.split('\n').filter(Boolean);
+  const hasLineAlignedTranslation = Boolean(arabicTranscript && spanishTranscriptLines.length > 0 && spanishTranscriptLines.length === arabicTranscriptLines.length);
   return <section className="listening-station">
     <header className="listening-station-head"><div className="station-heading-copy"><span className="eyebrow"><AudioLines size={16}/><b className="station-track-count" lang="es" dir="ltr">{material.tracks.length} PISTAS</b></span><h3 lang="es" dir="ltr">{material.title}</h3><p>{material.unit}</p></div><span className="listening-station-badge"><span className="station-flag-mark" aria-hidden="true"><i/><i/><i/></span><span>من صوتيات الكتاب</span></span></header>
     <div className="listening-playlist"><div className="listening-playlist-head"><div><span className="playlist-mark"><Headphones size={16}/></span><b>قائمة الاستماع</b><small>اختار التسجيل اللي تحب تسمعه</small></div><span lang="es" dir="ltr">{String(trackIndex + 1).padStart(2, '0')} / {String(material.tracks.length).padStart(2, '0')}</span></div><div className="listening-track-list" role="tablist" aria-label="اختيار التسجيل">{material.tracks.map((item, index) => <button key={`${item.id}-${item.variant}-${item.src}`} type="button" role="tab" aria-selected={trackIndex === index} className={trackIndex === index ? 'selected' : ''} onClick={() => { setTrackIndex(index); setActivePanel(null); }}><small>PISTA {item.id}{item.variant === 'alternativa' ? ' · ALT' : ''}</small><b lang="es" dir="ltr">{item.title}</b></button>)}</div></div>
-    <BookAudioPlayer key={track.src} track={track} activePanel={activePanel} onPanelChange={setActivePanel} onTimeChange={setTranscriptTime} onSeekReady={registerSeek} hasTranscript={Boolean(sourceTrack?.es && listeningArabicTranscripts[sourceTrack.file])} hasSummary={Boolean(sourceTrack?.ar)} hasExercises={Boolean(sourceTrack?.q?.length)}/>
+    <BookAudioPlayer key={track.src} track={track} activePanel={activePanel} onPanelChange={setActivePanel} onTimeChange={setTranscriptTime} onSeekReady={registerSeek} hasTranscript={Boolean(sourceTrack?.es && arabicTranscriptFor(sourceTrack.file))} hasSummary={Boolean(sourceTrack?.ar)} hasExercises={Boolean(sourceTrack?.q?.length)}/>
     {sourceTrack && activePanel === 'transcript' && <section className="native-audio-transcript listening-tool-panel">
       <header className="transcript-panel-heading"><span lang="es" dir="ltr">TRANSCRIPCIÓN</span><b lang="ar" dir="rtl">التفريغ والترجمة</b></header>
       <div className="transcript-column-heads" dir="ltr"><span lang="es" dir="ltr">ESPAÑOL · النص الأصلي</span><span lang="ar" dir="rtl">العربية · الترجمة الكاملة</span></div>
@@ -946,8 +952,9 @@ function BookLessonMaterials({ lessonId, mode = 'lesson' }) {
   const track = material.tracks[trackIndex] || material.tracks[0];
   const originalTrack = nativeListeningTrackForLesson(lessonId, track);
   const materialSpanishLines = transcriptSegments(originalTrack?.es || '', originalTrack?.file || '');
-  const materialArabicLines = listeningArabicTranscripts[originalTrack?.file]?.split('\n') || [];
-  const materialHasFullTranslation = Boolean(listeningArabicTranscripts[originalTrack?.file] && materialSpanishLines.length > 0 && materialSpanishLines.length === materialArabicLines.length);
+  const materialArabicTranscript = arabicTranscriptFor(originalTrack?.file);
+  const materialArabicLines = materialArabicTranscript.split('\n').filter(Boolean);
+  const materialHasFullTranslation = Boolean(materialArabicTranscript && materialSpanishLines.length > 0 && materialSpanishLines.length === materialArabicLines.length);
   function selectTrack(event) {
     const index = Number(event.target.value);
     setTrackIndex(index);
